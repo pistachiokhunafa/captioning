@@ -49,7 +49,12 @@ echo "Run:      $RUN_ID"
 echo "Commit:   ${COMMIT:0:7}"
 echo "Kernel:   $USER_NAME/$KERNEL (GPU T4)"
 echo "Estimate: $EST GPU-min. Weekly GPU hours left: ${HOURS_LEFT:-unknown (set gpu_hours_left_this_week in configs/env.json)}"
-"$KAGGLE" kernels push -p "$STAGE" --accelerator NvidiaTeslaT4
+PUSH_OUT="$("$KAGGLE" kernels push -p "$STAGE" --accelerator NvidiaTeslaT4 2>&1 || true)"
+echo "$PUSH_OUT"
+# The CLI can exit 0 on errors (e.g. GPU session limit), so check its message.
+if ! grep -qi "successfully pushed" <<<"$PUSH_OUT"; then
+  echo "Push failed. Nothing was launched." >&2; exit 1
+fi
 
 echo "$RUN_ID" > kaggle_outputs/last_run
 printf '{"run_id": "%s", "commit": "%s", "kernel": "%s/%s"}\n' "$RUN_ID" "$COMMIT" "$USER_NAME" "$KERNEL" \
