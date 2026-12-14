@@ -37,12 +37,20 @@ step "4/7 python env ($RVENV)"
 rssh "set -e
 [ -x $RVENV/bin/python ] || python3 -m venv --system-site-packages $RVENV
 $RVENV/bin/pip install -q --upgrade pip
+# PyTorch built for the CUDA version the driver supports (the default wheel may need a newer driver).
+tag=cu\$(nvidia-smi | grep -o 'CUDA Version: [0-9.]*' | awk '{print \$3}' | tr -d .)
+if ! $RVENV/bin/python -c 'import torch, sys; sys.exit(0 if torch.cuda.is_available() else 1)' 2>/dev/null; then
+  echo \"installing torch/torchvision for \$tag\"
+  $RVENV/bin/pip install -q --force-reinstall torch torchvision --index-url https://download.pytorch.org/whl/\$tag
+fi
 $RVENV/bin/pip install -q -r $RDIR/requirements.txt kaggle
-$RVENV/bin/python -c 'import torch; print(\"torch\", torch.__version__, \"| cuda\", torch.cuda.is_available(), \"| bf16\", torch.cuda.is_bf16_supported())'"
+$RVENV/bin/python -c 'import torch, sys; ok = torch.cuda.is_available(); print(\"torch\", torch.__version__, \"| cuda\", ok, \"| bf16\", ok and torch.cuda.is_bf16_supported()); sys.exit(0 if ok else 1)' \
+  || { echo 'PyTorch cannot use the GPU: stopping' >&2; exit 1; }"
 
 step "5/7 data into $RDATA (Kaggle CLI)"
 rssh "mkdir -p ~/.kaggle $RDATA && chmod 700 ~/.kaggle"
-rsync -q --chmod=F600 -e "$RSYNC_SSH" "$HOME/.kaggle/kaggle.json" "$HOST:.kaggle/kaggle.json"
+rsync -q -e "$RSYNC_SSH" "$HOME/.kaggle/kaggle.json" "$HOST:.kaggle/kaggle.json"   # into the 700 folder
+rssh "chmod 600 ~/.kaggle/kaggle.json"
 rssh "set -e
 cd $RDATA
 K=$RVENV/bin/kaggle
