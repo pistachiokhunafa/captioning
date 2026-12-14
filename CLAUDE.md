@@ -1,6 +1,7 @@
 # CLAUDE.md
 
 Follow PROJECT_SPEC.md for all project work.
+Compute: follow PLAN_E2E.md (E2E over SSH); Kaggle is backup only.
 
 ## Project
 Image captioning portfolio project. Both models are written from scratch in PyTorch and trained on
@@ -11,7 +12,11 @@ Image captioning portfolio project. Both models are written from scratch in PyTo
 ## Environment
 - The Python environment is `~/venvs/captioning`. It lives on the Mac, not on the SSD.
 - Always activate it before running Python: `source ~/venvs/captioning/bin/activate`.
-- Training runs on **Kaggle T4 GPUs** through the Kaggle CLI. Use the Mac only for tests and tiny debug runs.
+- Training runs on an **E2E Networks L40S node over SSH** (key `~/.ssh/e2e_ed25519`, scripts `scripts/remote_*.sh`).
+  Use the Mac only for tests and tiny debug runs. Kaggle T4 (`scripts/*_kaggle.sh`) is backup only.
+- Never create or delete E2E nodes. Tell the user when a session is ready ("please create an L40S node and paste
+  its IP"), print estimated GPU time and credit (~₹110/hr) first, and at the end of every session fetch and push
+  everything, then say "Safe to delete the node now."
 
 ## Git rules
 - Never commit `data/`, `checkpoints/`, model weights (`*.pt`, `*.pth`, `*.onnx`) or any token or
@@ -26,10 +31,9 @@ Image captioning portfolio project. Both models are written from scratch in PyTo
   - `train_log.csv`
   - sample captions
 - After every finished run:
-  1. Copy the outputs from Kaggle to the SSD (`results/runs/<id>/`).
-  2. Update `results/summary.csv`.
-  3. Run `pytest`, then commit with the main metric in the message (format: `run <id>: CIDEr x, BLEU-4 y`; CIDEr is the main metric).
-  4. Push.
+  `scripts/remote_fetch.sh <id>` does all of this: copy outputs to the SSD (`results/runs/<id>/`, weights to
+  `checkpoints/<id>/`), update `results/summary.csv`, run `pytest`, commit `run <id>: CIDEr x, BLEU-4 y`
+  (CIDEr is the main metric), push.
 
 ## Safety
 - Never delete, move, rename or format anything on the T7 drive (`/Volumes/T7 Shield`, i.e. `~/T7`)

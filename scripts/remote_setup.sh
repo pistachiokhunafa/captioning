@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Prepare a fresh E2E node (PLAN_E2E.md §3). Safe to re-run: finished steps are skipped.
+# Usage: scripts/remote_setup.sh      (node address in configs/env.local.json)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source scripts/remote_common.sh
+require_clean_pushed
+
+T0=$(date +%s)
+step() { echo; echo "== [$(( $(date +%s) - T0 ))s] $*"; }
+
+# Session start (kept until remote_end_session.sh).
+mkdir -p remote_outputs
+if [ ! -f "$SESSION_FILE" ] || [ "$("$PY" -c 'import json,sys;print(json.load(open(sys.argv[1]))["host"])' "$SESSION_FILE")" != "$HOST" ]; then
+  printf '{"host": "%s", "start": %s}\n' "$HOST" "$T0" > "$SESSION_FILE"
+fi
+
+step "1/7 GPU"
+rssh "nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader; nvidia-smi | grep -o 'CUDA Version: [0-9.]*'"
+
+step "2/7 system packages (tmux rsync default-jre git unzip)"
+rssh "set -e
+need=''
+for p in tmux rsync git unzip; do command -v \$p >/dev/null || need=\"\$need \$p\"; done
+command -v java >/dev/null || need=\"\$need default-jre-headless\"
+python3 -c 'import ensurepip' 2>/dev/null || need=\"\$need python3-venv\"
+if [ -n \"\$need\" ]; then
+  echo installing:\$need
+  $SUDO apt-get update -qq && DEBIAN_FRONTEND=noninteractive $SUDO apt-get install -y -qq \$need >/dev/null
+fi
+echo ok"
+
+step "3/7 code"
+sync_code
+
+step "4/7 python env ($RVENV)"
+rssh "set -e
+[ -x $RVENV/bin/python ] || python3 -m venv --system-site-packages $RVENV
+$RVENV/bin/pip install -q --upgrade pip
+$RVENV/bin/pip install -q -r $RDIR/requirements.txt kaggle
+$RVENV/bin/python -c 'import torch; print(\"torch\", torch.__version__, \"| cuda\", torch.cuda.is_available(), \"| bf16\", torch.cuda.is_bf16_supported())'"
+
+step "5/7 data into $RDATA (Kaggle CLI)"
+rssh "mkdir -p ~/.kaggle $RDATA && chmod 700 ~/.kaggle"
+rsync -q --chmod=F600 -e "$RSYNC_SSH" "$HOME/.kaggle/kaggle.json" "$HOST:.kaggle/kaggle.json"
+rssh "set -e
+cd $RDATA
+K=$RVENV/bin/kaggle
+if [ ! -f flickr8k/captions.txt ]; then
+  \$K datasets download adityajn105/flickr8k -p flickr8k --unzip -q
+fi
+if [ ! -f karpathy/dataset_flickr8k.json ]; then
+  \$K datasets download shtvkumar/karpathy-splits -f dataset_flickr8k.json -p karpathy -q
+  for z in karpathy/*.zip; do [ -f \"\$z\" ] && unzip -oq \"\$z\" -d karpathy && rm \"\$z\"; done
+fi
+echo \"images: \$(ls flickr8k/Images | wc -l)  captions: \$(( \$(wc -l < flickr8k/captions.txt) - 1 ))  karpathy: \$(du -h karpathy/dataset_flickr8k.json | cut -f1)\""
+
+step "6/7 cached features ($RDATA/features)"
+FEAT_TAR="data/features_resnet101_14x14.tar"
+if rssh "test -d $RDATA/features"; then
+  echo "already present"
+elif [ -f "$FEAT_TAR" ]; then
+  echo "uploading $FEAT_TAR from the T7"
+  rsync -a --progress -e "$RSYNC_SSH" "$FEAT_TAR" "$HOST:$RDATA/"
+  rssh "cd $RDATA && tar -xf $(basename "$FEAT_TAR") && rm $(basename "$FEAT_TAR")"
+elif rssh "test -f $RDIR/src/features.py"; then
+  echo "computing features in tmux session 'features' (log: $RDATA/features.log)"
+  rssh "tmux new-session -d -s features 'cd $RDIR && $RVENV/bin/python -m src.features --data $RDATA --out $RDATA/features 2>&1 | tee $RDATA/features.log'"
+  while rssh "tmux has-session -t features 2>/dev/null"; do sleep 30; done
+  rssh "test -d $RDATA/features" || { echo "feature caching failed, see $RDATA/features.log" >&2; exit 1; }
+else
+  echo "skipped: src/features.py not written yet (Phase 2)"
+fi
+
+step "7/7 done"
+echo "setup OK: $HOST, commit $(git rev-parse --short HEAD), $(( $(date +%s) - T0 ))s"
