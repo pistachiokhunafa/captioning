@@ -98,20 +98,26 @@ def cache_features(data: Path, out: Path, batch_size: int = 64, workers: int = 8
     cached = np.load(out / "features.npy", mmap_mode="r")
     sample = random.Random(seed).sample(names, min(check, len(names)))
     ds = ImageList(images_dir, sample, image_size)
-    worst = 0.0
+    # Tolerance is relative: float16 steps are 0.0625 at values ~64-90, and CUDA batch-of-64 vs single-image
+    # kernels (TF32) differ by a rounding step or two. A wrong row or wrong weights differ by ~100%.
+    worst, worst_rel = 0.0, 0.0
     for j, name in enumerate(sample):
-        fresh = encode(encoder, ds[j][0].unsqueeze(0), device)[0]
-        row = cached[index[name]]
+        fresh = encode(encoder, ds[j][0].unsqueeze(0), device)[0].astype(np.float32)
+        row = cached[index[name]].astype(np.float32)
         assert row.shape == (196, encoder.out_dim), row.shape
-        worst = max(worst, float(np.abs(fresh.astype(np.float32) - row.astype(np.float32)).max()))
-    if worst > 1e-2:
-        raise RuntimeError(f"cached features differ from a fresh encode by {worst:.4f}")
-    print(f"checked {len(sample)} random images: shape (196, {encoder.out_dim}), max abs diff {worst:.2e}")
+        diff = float(np.abs(fresh - row).max())
+        worst = max(worst, diff)
+        worst_rel = max(worst_rel, diff / max(float(np.abs(fresh).max()), 1e-6))
+    if worst_rel > 1e-2:
+        raise RuntimeError(f"cached features differ from a fresh encode by {worst:.4f} ({worst_rel:.2%} of the max value)")
+    print(f"checked {len(sample)} random images: shape (196, {encoder.out_dim}), "
+          f"max abs diff {worst:.2e} ({worst_rel:.3%} of the max value)")
 
     meta = {"model": "resnet101", "weights": "IMAGENET1K_V2" if pretrained else "random",
             "grid": 14, "dtype": "float16", "shape": [len(names), 196, encoder.out_dim],
             "image_size": image_size, "transform": f"resize {image_size}x{image_size}, ImageNet norm, no flip", "device": str(device),
-            "commit": git_commit(), "seconds": round(time.time() - start, 1), "checked": len(sample)}
+            "commit": git_commit(), "seconds": round(time.time() - start, 1), "checked": len(sample),
+            "check_max_abs_diff": round(worst, 4), "check_max_rel_diff": round(worst_rel, 5)}
     (out / "meta.json").write_text(json.dumps(meta, indent=2))
     return meta
 
