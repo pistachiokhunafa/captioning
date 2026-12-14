@@ -106,6 +106,10 @@ def cache_features(data: Path, out: Path, batch_size: int = 64, workers: int = 8
     out.mkdir(parents=True, exist_ok=True)
 
     device = pick_device()
+    # Full float32: with TF32 (the CUDA default for convolutions) CLIP's 12 layers amplify rounding to ~1-3 % of the
+    # max activation between batched and single-image encodes; without it they agree to 0.001 % (measured in S3).
+    torch.backends.cudnn.allow_tf32 = False
+    torch.backends.cuda.matmul.allow_tf32 = False
     default_size, mean, std = ENCODERS[encoder_name]
     image_size = image_size or default_size
     encoder = make_encoder(pretrained, encoder_name).to(device).eval()
@@ -148,7 +152,7 @@ def cache_features(data: Path, out: Path, batch_size: int = 64, workers: int = 8
     weights = {"clip_vitb16": "openai/clip-vit-base-patch16"}.get(encoder_name, "IMAGENET1K_V2")
     meta = {"model": encoder_name, "weights": weights if pretrained else "random",
             "grid": 14, "dtype": "float16", "shape": [len(names), 196, encoder.out_dim],
-            "image_size": image_size, "transform": f"resize {image_size}x{image_size}, ImageNet norm, no flip", "device": str(device),
+            "image_size": image_size, "transform": f"resize {image_size}x{image_size}, ImageNet norm, no flip", "device": str(device), "tf32": False,
             "commit": git_commit(), "seconds": round(time.time() - start, 1), "checked": len(sample),
             "check_max_abs_diff": round(worst, 4), "check_max_rel_diff": round(worst_rel, 5)}
     (out / "meta.json").write_text(json.dumps(meta, indent=2))
