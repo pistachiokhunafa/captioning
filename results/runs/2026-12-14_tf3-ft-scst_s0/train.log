@@ -1,0 +1,16 @@
+run 2026-12-14_tf3-ft-scst_s0 | commit 32acbff | gpu NVIDIA L4 | seed 0 | model transformer | encoder finetune
+vocab 2541 | train images 6000 | train captions 30000 | truncated 7 | params 15.1M
+initialised from /root/captioning/outputs/2026-12-14_tf3-ft_s0/best.pt (decoder + encoder)
+epoch 1 | loss -13.803 | val BLEU-4 0.1461 CIDEr 0.3563 (best cider 0.3563 @ 1) | 558s
+epoch 2 | loss -13.287 | val BLEU-4 0.1658 CIDEr 0.4097 (best cider 0.4097 @ 2) | 1048s
+epoch 3 | loss -12.525 | val BLEU-4 0.1767 CIDEr 0.4409 (best cider 0.4409 @ 3) | 1548s
+epoch 4 | loss -10.812 | val BLEU-4 0.1816 CIDEr 0.4628 (best cider 0.4628 @ 4) | 2108s
+epoch 5 | loss -9.385 | val BLEU-4 0.1819 CIDEr 0.4581 (best cider 0.4628 @ 4) | 2618s
+epoch 6 | loss -7.330 | val BLEU-4 0.1922 CIDEr 0.4680 (best cider 0.4680 @ 6) | 3132s
+epoch 7 | loss -6.112 | val BLEU-4 0.1931 CIDEr 0.4785 (best cider 0.4785 @ 7) | 3658s
+epoch 8 | loss -4.362 | val BLEU-4 0.0471 CIDEr 0.1470 (best cider 0.4785 @ 7) | 4156s
+epoch 9 | loss -1.300 | val BLEU-4 0.0169 CIDEr 0.0903 (best cider 0.4785 @ 7) | 4697s
+epoch 10 | loss -2.804 | val BLEU-4 0.0403 CIDEr 0.2139 (best cider 0.4785 @ 7) | 5229s
+epoch 11 | loss -3.760 | val BLEU-4 0.0629 CIDEr 0.2593 (best cider 0.4785 @ 7) | 5749s
+early stop: no improvement for 4 epochs
+test: CIDEr 0.486, BLEU-4 0.192 (beam 3) | 6219s
