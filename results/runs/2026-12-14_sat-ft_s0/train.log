@@ -1,0 +1,11 @@
+run 2026-12-14_sat-ft_s0 | commit a60f5f0 | gpu NVIDIA L4 | seed 0
+Downloading: "https://download.pytorch.org/models/resnet101-cd907fc2.pth" to /root/.cache/torch/hub/checkpoints/resnet101-cd907fc2.pth
+  0%|          | 0.00/171M [00:00<?, ?B/s]  1%|          | 1.00M/171M [00:00<00:17, 10.1MB/s]  7%|▋         | 12.2M/171M [00:00<00:02, 72.4MB/s] 17%|█▋        | 28.6M/171M [00:00<00:01, 117MB/s]  26%|██▋       | 45.1M/171M [00:00<00:00, 139MB/s] 36%|███▌      | 61.8M/171M [00:00<00:00, 151MB/s] 45%|████▌     | 77.0M/171M [00:00<00:00, 154MB/s] 55%|█████▍    | 93.6M/171M [00:00<00:00, 161MB/s] 65%|██████▍   | 110M/171M [00:00<00:00, 165MB/s]  74%|███████▍  | 127M/171M [00:00<00:00, 168MB/s] 84%|████████▍ | 144M/171M [00:01<00:00, 170MB/s] 94%|█████████▍| 160M/171M [00:01<00:00, 169MB/s]100%|██████████| 171M/171M [00:01<00:00, 152MB/s]
+vocab 2541 | train captions 30000 | truncated 7
+initialised decoder from /root/captioning/outputs/2026-12-14_sat-frozen_s0/best.pt
+epoch 1 | loss 3.252 | val BLEU-4 0.1994 (best 0.1994 @ 1) | 156s
+epoch 2 | loss 3.082 | val BLEU-4 0.2039 (best 0.2039 @ 2) | 312s
+epoch 3 | loss 2.943 | val BLEU-4 0.2076 (best 0.2076 @ 3) | 424s
+epoch 4 | loss 2.821 | val BLEU-4 0.2016 (best 0.2076 @ 3) | 539s
+epoch 5 | loss 2.710 | val BLEU-4 0.2029 (best 0.2076 @ 3) | 664s
+test: CIDEr 0.636, BLEU-4 0.249 (beam 3) | 745s

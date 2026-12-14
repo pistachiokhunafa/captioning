@@ -1,0 +1,41 @@
+{
+  "run_id": "2026-12-14_sat-ft_s0",
+  "smoke": false,
+  "status": "finished",
+  "commit": "a60f5f0c2b5410f9ead70318ba6907cd9de48621",
+  "gpu": "NVIDIA L4",
+  "seed": 0,
+  "model": "sat",
+  "encoder": "finetune",
+  "epochs_run": 5,
+  "best_epoch": 3,
+  "val_bleu4_greedy": 0.2076,
+  "seconds": 744.6,
+  "bleu1": 0.6636,
+  "bleu2": 0.4892,
+  "bleu3": 0.3528,
+  "bleu4": 0.2495,
+  "meteor": 0.2225,
+  "rouge_l": 0.4968,
+  "cider": 0.6365,
+  "decode": "beam3",
+  "test": {
+    "bleu1": 0.6636,
+    "bleu2": 0.4892,
+    "bleu3": 0.3528,
+    "bleu4": 0.2495,
+    "rouge_l": 0.4968,
+    "cider": 0.6365,
+    "meteor": 0.2225,
+    "attention_entropy": 0.7899
+  },
+  "val": {
+    "bleu1": 0.6579,
+    "bleu2": 0.4767,
+    "bleu3": 0.3357,
+    "bleu4": 0.2309,
+    "rouge_l": 0.4821,
+    "cider": 0.5904,
+    "meteor": 0.2139
+  }
+}
