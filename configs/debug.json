@@ -1,0 +1,8 @@
+{
+  "name": "debug",
+  "model": "debug",
+  "seed": 0,
+  "epochs": 1,
+  "batch_size": 8,
+  "max_steps": 20
+}
