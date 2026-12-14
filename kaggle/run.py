@@ -14,6 +14,7 @@ REPO = "__REPO__"
 
 SRC = "/tmp/captioning"  # outside /kaggle/working, so the code is not downloaded as output
 OUT = "/kaggle/working/output"
+SECRET_LABELS = ["GH_TOKEN", "GH_token"]  # spec name first, then the label used on Kaggle
 
 
 def step(name: str, cmd: list[str], **kw) -> None:
@@ -28,10 +29,16 @@ def main() -> None:
         sys.exit("run.py must be launched with scripts/launch_kaggle.sh")
 
     from kaggle_secrets import UserSecretsClient
-    try:
-        token = UserSecretsClient().get_secret("GH_TOKEN")
-    except Exception:
-        sys.exit("Kaggle secret GH_TOKEN not found: add it and attach it to this notebook (Add-ons > Secrets).")
+    token = None
+    for label in SECRET_LABELS:  # secret labels are case-sensitive
+        try:
+            token = UserSecretsClient().get_secret(label)
+            print(f"== using secret {label}", flush=True)
+            break
+        except Exception:
+            continue
+    if not token:
+        sys.exit(f"No Kaggle secret {' or '.join(SECRET_LABELS)} attached to this notebook (Add-ons > Secrets).")
 
     step("clone", ["git", "clone", "-q", f"https://x-access-token:{token}@github.com/{REPO}.git", SRC],
          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
