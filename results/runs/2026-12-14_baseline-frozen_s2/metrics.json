@@ -1,0 +1,43 @@
+{
+  "run_id": "2026-12-14_baseline-frozen_s2",
+  "smoke": false,
+  "kind": "train",
+  "status": "finished",
+  "commit": "32acbffe80b260f86b8ae897799e089bc67c09b8",
+  "gpu": "NVIDIA L4",
+  "seed": 2,
+  "model": "baseline",
+  "encoder": "frozen",
+  "epochs_run": 17,
+  "best_epoch": 9,
+  "select_metric": "bleu4",
+  "val_bleu4_greedy": 0.1891,
+  "seconds": 253.7,
+  "bleu1": 0.6392,
+  "bleu2": 0.4616,
+  "bleu3": 0.3275,
+  "bleu4": 0.2277,
+  "meteor": 0.2155,
+  "rouge_l": 0.4748,
+  "cider": 0.5704,
+  "decode": "beam3",
+  "test": {
+    "bleu1": 0.6392,
+    "bleu2": 0.4616,
+    "bleu3": 0.3275,
+    "bleu4": 0.2277,
+    "rouge_l": 0.4748,
+    "cider": 0.5704,
+    "meteor": 0.2155,
+    "ms_per_image_beam": 5.2
+  },
+  "val": {
+    "bleu1": 0.6255,
+    "bleu2": 0.4424,
+    "bleu3": 0.3053,
+    "bleu4": 0.2073,
+    "rouge_l": 0.4579,
+    "cider": 0.5163,
+    "meteor": 0.2036
+  }
+}
