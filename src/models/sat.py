@@ -83,11 +83,25 @@ class ShowAttendTell(nn.Module):
         return torch.stack(logits, dim=1), torch.stack(alphas, dim=1)
 
 
-def attention_regulariser(alphas: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
-    """sum_i (1 - sum_t alpha_ti)^2 averaged over the batch; steps whose target is <pad> are masked out."""
+def attention_regulariser(alphas: torch.Tensor, targets: torch.Tensor, reduce: str = "sum") -> torch.Tensor:
+    """sum_i (1 - sum_t alpha_ti)^2 (reduce="sum", spec) or its mean over the N positions (reduce="mean",
+    = sum / N), averaged over the batch; steps whose target is <pad> are masked out."""
     mask = (targets != PAD).unsqueeze(-1).to(alphas.dtype)          # (B,T-1,1)
     coverage = (alphas * mask).sum(dim=1)                           # (B,N)
-    return ((1.0 - coverage) ** 2).sum(dim=1).mean()
+    per_position = (1.0 - coverage) ** 2
+    if reduce == "sum":
+        return per_position.sum(dim=1).mean()
+    if reduce == "mean":
+        return per_position.mean()
+    raise ValueError(f"reduce must be 'sum' or 'mean', not {reduce!r}")
+
+
+def attention_entropy(alphas: list[torch.Tensor]) -> float:
+    """Mean entropy of each word's attention divided by log(N): 1.0 = uniform (no focus), lower = focused."""
+    import math
+    rows = torch.cat([a.float() for a in alphas if a is not None and len(a)], dim=0)
+    ent = -(rows.clamp_min(1e-12) * rows.clamp_min(1e-12).log()).sum(-1)
+    return round(float(ent.mean() / math.log(rows.shape[1])), 4)
 
 
 def caption_loss(logits: torch.Tensor, targets: torch.Tensor, label_smoothing: float = 0.0) -> torch.Tensor:
@@ -96,8 +110,8 @@ def caption_loss(logits: torch.Tensor, targets: torch.Tensor, label_smoothing: f
                            ignore_index=PAD, label_smoothing=label_smoothing)
 
 
-def sat_loss(logits, alphas, targets, lambda_att: float = 1.0) -> tuple[torch.Tensor, dict]:
+def sat_loss(logits, alphas, targets, lambda_att: float = 1.0, reduce: str = "sum") -> tuple[torch.Tensor, dict]:
     """CE + lambda * doubly stochastic attention regulariser. Returns (loss, parts for logging)."""
     ce = caption_loss(logits, targets)
-    reg = attention_regulariser(alphas.float(), targets) if lambda_att else torch.zeros((), device=logits.device)
+    reg = attention_regulariser(alphas.float(), targets, reduce) if lambda_att else torch.zeros((), device=logits.device)
     return ce + lambda_att * reg, {"ce": ce.item(), "att_reg": reg.item()}

@@ -3,7 +3,7 @@ import torch
 
 from src.data import END, PAD, START
 from src.models.baseline import BaselineLSTM
-from src.models.sat import ShowAttendTell, attention_regulariser, caption_loss, sat_loss
+from src.models.sat import ShowAttendTell, attention_entropy, attention_regulariser, caption_loss, sat_loss
 
 V, N, D = 40, 196, 2048
 
@@ -52,6 +52,18 @@ def test_regulariser_nonnegative_zero_when_covered_and_masked():
     covered[0, torch.arange(4), torch.arange(4)] = 1.0
     assert attention_regulariser(covered, torch.tensor([[5, 6, 7, END]])) == pytest.approx(0.0)
     assert attention_regulariser(torch.softmax(torch.randn(2, 5, 4), -1), torch.full((2, 5), 7)) >= 0
+
+
+def test_regulariser_mean_is_sum_over_n():
+    alphas = torch.softmax(torch.randn(3, 6, N), -1)
+    targets = torch.tensor([[5, 6, 7, END, PAD, PAD]] * 3)
+    assert attention_regulariser(alphas, targets, "mean") == pytest.approx(
+        float(attention_regulariser(alphas, targets, "sum")) / N, rel=1e-5)
+
+
+def test_attention_entropy_range():
+    assert attention_entropy([torch.full((3, N), 1.0 / N)]) == pytest.approx(1.0, abs=1e-4)
+    assert attention_entropy([torch.eye(N)[:5]]) == pytest.approx(0.0, abs=1e-4)
 
 
 def test_caption_loss_ignores_pad():
