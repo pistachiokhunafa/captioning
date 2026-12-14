@@ -48,14 +48,14 @@ while read -r ID STATE CODE <&3; do
 done 3<<<"$STATES"
 
 echo "== cached features"
-FEAT_TAR="data/features_resnet101_14x14.tar"
+FEAT_TAR="data/features_resnet101_14x14.tar.zst"   # zstd: 6.4 GB -> ~0.8 GB
 if rssh "test -f $RDATA/features/meta.json"; then
   if [ -f "$FEAT_TAR" ]; then
     echo "tar already on the T7 ($FEAT_TAR)"
   else
-    echo "packing features on the node and downloading to $FEAT_TAR (~6.4 GB)..."
-    if rssh "cd $RDATA && tar -cf features_resnet101_14x14.tar features" \
-       && rsync -a --partial --progress -e "$RSYNC_SSH" "$HOST:$RDATA/features_resnet101_14x14.tar" "$FEAT_TAR.part" \
+    echo "packing features on the node (zstd) and downloading to $FEAT_TAR (~0.8 GB)..."
+    if rssh "cd $RDATA && tar -I 'zstd -T0 -3' -cf features_resnet101_14x14.tar.zst features" \
+       && rsync -a --partial --progress -e "$RSYNC_SSH" "$HOST:$RDATA/features_resnet101_14x14.tar.zst" "$FEAT_TAR.part" \
        && mv "$FEAT_TAR.part" "$FEAT_TAR"; then
       echo "saved $FEAT_TAR ($(du -h "$FEAT_TAR" | cut -f1))"
     else

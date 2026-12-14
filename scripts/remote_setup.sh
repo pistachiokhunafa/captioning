@@ -18,10 +18,10 @@ fi
 step "1/7 GPU"
 rssh "nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader; nvidia-smi | grep -o 'CUDA Version: [0-9.]*'"
 
-step "2/7 system packages (tmux rsync default-jre git unzip)"
+step "2/7 system packages (tmux rsync default-jre git unzip zstd)"
 rssh "set -e
 need=''
-for p in tmux rsync git unzip; do command -v \$p >/dev/null || need=\"\$need \$p\"; done
+for p in tmux rsync git unzip zstd; do command -v \$p >/dev/null || need=\"\$need \$p\"; done
 command -v java >/dev/null || need=\"\$need default-jre-headless\"
 python3 -c 'import ensurepip' 2>/dev/null || need=\"\$need python3-venv\"
 if [ -n \"\$need\" ]; then
@@ -64,13 +64,13 @@ fi
 echo \"images: \$(ls flickr8k/Images | wc -l)  captions: \$(( \$(wc -l < flickr8k/captions.txt) - 1 ))  karpathy: \$(du -h karpathy/dataset_flickr8k.json | cut -f1)\""
 
 step "6/7 cached features ($RDATA/features)"
-FEAT_TAR="data/features_resnet101_14x14.tar"
+FEAT_TAR="data/features_resnet101_14x14.tar.zst"
 if rssh "test -f $RDATA/features/meta.json"; then
   echo "already present"
 elif [ -f "$FEAT_TAR" ]; then
   echo "uploading $FEAT_TAR from the T7"
   rsync -a --progress -e "$RSYNC_SSH" "$FEAT_TAR" "$HOST:$RDATA/"
-  rssh "cd $RDATA && tar -xf $(basename "$FEAT_TAR") && rm $(basename "$FEAT_TAR")"
+  rssh "cd $RDATA && tar -I zstd -xf $(basename "$FEAT_TAR") && rm $(basename "$FEAT_TAR")"
 elif rssh "test -f $RDIR/src/features.py"; then
   echo "computing features in tmux session 'features' (log: $RDATA/features.log)"
   rssh "tmux new-session -d -s features 'cd $RDIR && $RVENV/bin/python -m src.features --data $RDATA --out $RDATA/features 2>&1 | tee $RDATA/features.log'"
