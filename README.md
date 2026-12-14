@@ -17,6 +17,7 @@ Transformer decoder), trained on Flickr8k and compared against a no-attention ba
 | `sat-frozen` | Show, Attend and Tell (Model A) | ResNet-101, frozen | 0 | 0.6000 | 0.2375 | seed 0 only, CIs pending |
 | `sat-ft` | Show, Attend and Tell (Model A) | ResNet-101, layer4 fine-tuned | 0 | 0.6365 | 0.2495 | seed 0 only, CIs pending |
 | `tf3-frozen` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5655 | 0.2186 | seed 0 only, CIs pending |
+| `sat-ss` | Show, Attend and Tell (Model A) | ResNet-101, frozen | 0 | 0.6040 | 0.2401 | seed 0 only, CIs pending |
 | Human (reference) | one human caption scored against the other 4 | – | – | 0.8205 | 0.2136 | [1000 test images](results/human_baseline/metrics.json); 4 references instead of 5 |
 | Xu et al. 2015 (reference) | Show, Attend and Tell, soft attention | VGG (Oxford), as published | – | not reported | 0.195 | published number, see below |
 
@@ -30,6 +31,7 @@ Test split of Flickr8k (Karpathy split, 1,000 images), beam search k = 3, all 5 
 | [`2026-12-14_sat-frozen_s0`](results/runs/2026-12-14_sat-frozen_s0/) | 0.6573 | 0.4782 | 0.3409 | 0.2375 | 0.2150 | 0.4847 | 0.6000 | 11.7 | NVIDIA L4 | `a60f5f0` |
 | [`2026-12-14_sat-ft_s0`](results/runs/2026-12-14_sat-ft_s0/) | 0.6636 | 0.4892 | 0.3528 | 0.2495 | 0.2225 | 0.4968 | 0.6365 | 12.4 | NVIDIA L4 | `a60f5f0` |
 | [`2026-12-14_tf3-frozen_s0`](results/runs/2026-12-14_tf3-frozen_s0/) | 0.6286 | 0.4513 | 0.3160 | 0.2186 | 0.2133 | 0.4741 | 0.5655 | 12.5 | NVIDIA L4 | `32acbff` |
+| [`2026-12-14_sat-ss_s0`](results/runs/2026-12-14_sat-ss_s0/) | 0.6655 | 0.4881 | 0.3464 | 0.2401 | 0.2164 | 0.4904 | 0.6040 | 26.6 | NVIDIA L4 | `32acbff` |
 
 </details>
 <!-- END results -->
