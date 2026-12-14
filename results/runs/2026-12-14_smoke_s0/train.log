@@ -1,0 +1,10 @@
+run:    2026-12-14_smoke_s0
+commit: e77a1db24595983e3fa1d266e07cbe9df19924c4
+gpu:    NVIDIA L4
+torch:  2.11.0+cu128
+data:   /root/data
+  features/  (3 entries)
+  features.log  (0.0 MB)
+  flickr8k/  (2 entries)
+  karpathy/  (1 entries)
+wrote config.json and metrics.json to /root/captioning/outputs/2026-12-14_smoke_s0

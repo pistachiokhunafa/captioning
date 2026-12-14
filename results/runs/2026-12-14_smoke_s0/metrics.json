@@ -1,0 +1,9 @@
+{
+  "run_id": "2026-12-14_smoke_s0",
+  "smoke": true,
+  "commit": "e77a1db24595983e3fa1d266e07cbe9df19924c4",
+  "gpu": "NVIDIA L4",
+  "torch": "2.11.0+cu128",
+  "seed": 0,
+  "seconds": 1.6
+}

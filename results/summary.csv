@@ -1,0 +1,2 @@
+run_id,model,encoder,seed,smoke,commit,gpu,minutes,bleu1,bleu2,bleu3,bleu4,meteor,rouge_l,cider
+2026-12-14_smoke_s0,smoke,none,0,True,e77a1db,NVIDIA L4,0.0,,,,,,,
