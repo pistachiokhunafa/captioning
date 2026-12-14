@@ -1,0 +1,33 @@
+run 2026-12-14_tf3-definit_s0 | commit 32acbff | gpu NVIDIA L4 | seed 0 | model transformer | encoder frozen
+vocab 2541 | train images 6000 | train captions 30000 | truncated 7 | params 15.1M
+epoch 1 | loss 128.075 | val BLEU-4 0.0127 (best bleu4 0.0127 @ 1) | 36s
+epoch 2 | loss 11.765 | val BLEU-4 0.0553 (best bleu4 0.0553 @ 2) | 69s
+epoch 3 | loss 8.289 | val BLEU-4 0.0330 (best bleu4 0.0553 @ 2) | 101s
+epoch 4 | loss 6.980 | val BLEU-4 0.0469 (best bleu4 0.0553 @ 2) | 134s
+epoch 5 | loss 6.399 | val BLEU-4 0.0916 (best bleu4 0.0916 @ 5) | 166s
+epoch 6 | loss 5.973 | val BLEU-4 0.1550 (best bleu4 0.1550 @ 6) | 198s
+epoch 7 | loss 5.609 | val BLEU-4 0.1181 (best bleu4 0.1550 @ 6) | 229s
+epoch 8 | loss 5.272 | val BLEU-4 0.1012 (best bleu4 0.1550 @ 6) | 262s
+epoch 9 | loss 4.948 | val BLEU-4 0.1303 (best bleu4 0.1550 @ 6) | 294s
+epoch 10 | loss 4.638 | val BLEU-4 0.1103 (best bleu4 0.1550 @ 6) | 329s
+epoch 11 | loss 4.354 | val BLEU-4 0.1598 (best bleu4 0.1598 @ 11) | 362s
+epoch 12 | loss 4.103 | val BLEU-4 0.1481 (best bleu4 0.1598 @ 11) | 388s
+epoch 13 | loss 3.881 | val BLEU-4 0.1506 (best bleu4 0.1598 @ 11) | 413s
+epoch 14 | loss 3.707 | val BLEU-4 0.1624 (best bleu4 0.1624 @ 14) | 437s
+epoch 15 | loss 3.560 | val BLEU-4 0.1447 (best bleu4 0.1624 @ 14) | 463s
+epoch 16 | loss 3.452 | val BLEU-4 0.1523 (best bleu4 0.1624 @ 14) | 490s
+epoch 17 | loss 3.356 | val BLEU-4 0.1514 (best bleu4 0.1624 @ 14) | 514s
+epoch 18 | loss 3.284 | val BLEU-4 0.1466 (best bleu4 0.1624 @ 14) | 542s
+epoch 19 | loss 3.218 | val BLEU-4 0.1492 (best bleu4 0.1624 @ 14) | 580s
+epoch 20 | loss 3.164 | val BLEU-4 0.1453 (best bleu4 0.1624 @ 14) | 617s
+epoch 21 | loss 3.115 | val BLEU-4 0.1633 (best bleu4 0.1633 @ 21) | 655s
+epoch 22 | loss 3.074 | val BLEU-4 0.1564 (best bleu4 0.1633 @ 21) | 692s
+epoch 23 | loss 3.039 | val BLEU-4 0.1567 (best bleu4 0.1633 @ 21) | 729s
+epoch 24 | loss 3.010 | val BLEU-4 0.1623 (best bleu4 0.1633 @ 21) | 767s
+epoch 25 | loss 2.988 | val BLEU-4 0.1463 (best bleu4 0.1633 @ 21) | 804s
+epoch 26 | loss 2.967 | val BLEU-4 0.1542 (best bleu4 0.1633 @ 21) | 841s
+epoch 27 | loss 2.954 | val BLEU-4 0.1561 (best bleu4 0.1633 @ 21) | 879s
+epoch 28 | loss 2.946 | val BLEU-4 0.1533 (best bleu4 0.1633 @ 21) | 916s
+epoch 29 | loss 2.940 | val BLEU-4 0.1573 (best bleu4 0.1633 @ 21) | 954s
+early stop: no improvement for 8 epochs
+test: CIDEr 0.485, BLEU-4 0.188 (beam 3) | 1363s

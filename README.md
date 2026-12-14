@@ -33,6 +33,7 @@ Transformer decoder), trained on Flickr8k and compared against a no-attention ba
 | `sat-ss` | Show, Attend and Tell (Model A) | ResNet-101, frozen | 0 | 0.6040 | 0.2401 | seed 0 only, CIs pending |
 | `tf2-small-distill` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5825 | 0.2302 | seed 0 only, CIs pending |
 | `tf3-aux` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5934 | 0.2366 | seed 0 only, CIs pending |
+| `tf3-definit` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.4846 | 0.1879 | seed 0 only, CIs pending |
 | `tf3-frac50` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.4791 | 0.1859 | seed 0 only, CIs pending |
 | `tf3-notie` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5519 | 0.2146 | seed 0 only, CIs pending |
 | `tf3-postln-nowarmup` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5728 | 0.2204 | seed 0 only, CIs pending |
@@ -72,6 +73,7 @@ Test split of Flickr8k (Karpathy split, 1,000 images), beam search k = 3, all 5 
 | [`2026-12-14_sat-ss_s0`](results/runs/2026-12-14_sat-ss_s0/) | 0.6655 | 0.4881 | 0.3464 | 0.2401 | 0.2164 | 0.4904 | 0.6040 | 26.6 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_tf2-small-distill_s0`](results/runs/2026-12-14_tf2-small-distill_s0/) | 0.6433 | 0.4630 | 0.3289 | 0.2302 | 0.2125 | 0.4756 | 0.5825 | 10.2 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_tf3-aux_s0`](results/runs/2026-12-14_tf3-aux_s0/) | 0.6414 | 0.4645 | 0.3335 | 0.2366 | 0.2120 | 0.4778 | 0.5934 | 9.8 | NVIDIA L4 | `32acbff` |
+| [`2026-12-14_tf3-definit_s0`](results/runs/2026-12-14_tf3-definit_s0/) | 0.6025 | 0.4182 | 0.2834 | 0.1879 | 0.1993 | 0.4464 | 0.4846 | 22.7 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_tf3-frac50_s0`](results/runs/2026-12-14_tf3-frac50_s0/) | 0.5933 | 0.4103 | 0.2806 | 0.1859 | 0.1974 | 0.4448 | 0.4791 | 6.7 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_tf3-notie_s0`](results/runs/2026-12-14_tf3-notie_s0/) | 0.6272 | 0.4463 | 0.3125 | 0.2146 | 0.2121 | 0.4677 | 0.5519 | 10.0 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_tf3-postln-nowarmup_s0`](results/runs/2026-12-14_tf3-postln-nowarmup_s0/) | 0.6365 | 0.4568 | 0.3204 | 0.2204 | 0.2079 | 0.4720 | 0.5728 | 6.7 | NVIDIA L4 | `32acbff` |
