@@ -1,0 +1,10 @@
+{
+  "model": "transformer",
+  "encoder": "frozen",
+  "seed": 0,
+  "epochs": 8,
+  "lr": 0.000222,
+  "dropout": 0.206,
+  "est_gpu_min": 8,
+  "notes": "EXTRA-1 hparam search trial"
+}

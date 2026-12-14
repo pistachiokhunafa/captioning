@@ -1,0 +1,12 @@
+{
+  "model": "transformer",
+  "encoder": "finetune",
+  "epochs": 5,
+  "encoder_lr": 0.0001,
+  "batch_size": 64,
+  "warmup_steps": 200,
+  "init_from": "2026-12-14_tf3-frozen_s2",
+  "seed": 2,
+  "est_gpu_min": 22,
+  "notes": "CORE: headline Model B, layer4 fine-tuned"
+}

@@ -109,3 +109,27 @@ def beam_search(model, feats: torch.Tensor, k: int = 3, max_len: int = MAX_LEN, 
     # attention rows: one per emitted word (the <end> step's row is dropped)
     alphas = torch.stack(att[: len(words)]) if att and att[0] is not None and words else None
     return words, alphas
+
+
+@torch.no_grad()
+def sample(model, feats: torch.Tensor, max_len: int = MAX_LEN, temperature: float = 1.0) -> list[list[int]]:
+    """Batched multinomial sampling (for SCST): word ids without <start>/<end>, at most max_len words."""
+    b = feats.size(0)
+    state = model.init_state(feats)
+    prev = torch.full((b,), START, dtype=torch.long, device=feats.device)
+    done = torch.zeros(b, dtype=torch.bool, device=feats.device)
+    steps = []
+    for _ in range(max_len + 1):
+        logits, _, state = model.step(prev, state, feats)
+        probs = torch.softmax(logits.float() / temperature, dim=-1)
+        prev = torch.multinomial(probs, 1).squeeze(1)
+        prev = torch.where(done, torch.full_like(prev, END), prev)
+        steps.append(prev)
+        done |= prev == END
+        if done.all():
+            break
+    out = []
+    for seq in torch.stack(steps, dim=1).tolist():
+        n = min(seq.index(END) if END in seq else len(seq), max_len)
+        out.append(seq[:n])
+    return out

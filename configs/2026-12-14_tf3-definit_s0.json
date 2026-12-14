@@ -1,0 +1,8 @@
+{
+  "model": "transformer",
+  "encoder": "frozen",
+  "init": "default",
+  "seed": 0,
+  "est_gpu_min": 20,
+  "notes": "CORE: A9 default PyTorch init"
+}

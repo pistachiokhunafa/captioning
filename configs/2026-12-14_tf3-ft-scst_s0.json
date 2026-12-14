@@ -1,0 +1,15 @@
+{
+  "model": "transformer",
+  "encoder": "finetune",
+  "init_from": "2026-12-14_tf3-ft_s0",
+  "scst": true,
+  "lr": 2e-05,
+  "schedule": "constant",
+  "epochs": 15,
+  "patience": 4,
+  "select_metric": "cider",
+  "batch_size": 64,
+  "seed": 0,
+  "est_gpu_min": 30,
+  "notes": "EXTRA-1: #41 SCST (CIDEr-D reward, greedy baseline)"
+}

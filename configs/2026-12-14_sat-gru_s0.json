@@ -1,0 +1,8 @@
+{
+  "model": "sat",
+  "encoder": "frozen",
+  "rnn_cell": "gru",
+  "seed": 0,
+  "est_gpu_min": 12,
+  "notes": "EXTRA-2: A14 GRU decoder"
+}

@@ -1,0 +1,11 @@
+{
+  "model": "sat",
+  "encoder": "finetune",
+  "epochs": 5,
+  "encoder_lr": 0.0001,
+  "augment": true,
+  "init_from": "2026-12-14_sat-frozen_s0",
+  "seed": 0,
+  "est_gpu_min": 14,
+  "notes": "CORE: #27 augmentation in a fine-tune row"
+}

@@ -1,0 +1,8 @@
+{
+  "model": "transformer",
+  "encoder": "frozen",
+  "aux_tags_weight": 0.5,
+  "seed": 0,
+  "est_gpu_min": 20,
+  "notes": "EXTRA-3: A13 multi-task aux tag head (weight 0.5)"
+}

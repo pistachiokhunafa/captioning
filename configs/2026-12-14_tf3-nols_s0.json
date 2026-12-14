@@ -1,0 +1,8 @@
+{
+  "model": "transformer",
+  "encoder": "frozen",
+  "label_smoothing": 0.0,
+  "seed": 0,
+  "est_gpu_min": 20,
+  "notes": "CORE: A8 label smoothing 0"
+}

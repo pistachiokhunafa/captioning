@@ -1,0 +1,7 @@
+{
+  "model": "transformer",
+  "encoder": "frozen",
+  "seed": 1,
+  "est_gpu_min": 20,
+  "notes": "CORE: headline Model B"
+}

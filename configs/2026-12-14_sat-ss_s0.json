@@ -1,0 +1,8 @@
+{
+  "model": "sat",
+  "encoder": "frozen",
+  "scheduled_sampling": 0.25,
+  "seed": 0,
+  "est_gpu_min": 14,
+  "notes": "EXTRA-3: A15 scheduled sampling (max 0.25)"
+}

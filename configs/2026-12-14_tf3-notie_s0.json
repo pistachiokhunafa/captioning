@@ -1,0 +1,8 @@
+{
+  "model": "transformer",
+  "encoder": "frozen",
+  "tie_weights": false,
+  "seed": 0,
+  "est_gpu_min": 20,
+  "notes": "CORE: A6b no weight tying"
+}

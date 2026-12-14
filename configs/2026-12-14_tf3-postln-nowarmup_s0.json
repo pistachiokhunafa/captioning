@@ -1,0 +1,9 @@
+{
+  "model": "transformer",
+  "encoder": "frozen",
+  "ln_position": "post",
+  "warmup_steps": 0,
+  "seed": 0,
+  "est_gpu_min": 20,
+  "notes": "CORE: A7 post-LN, no warmup"
+}

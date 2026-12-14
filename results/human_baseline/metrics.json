@@ -1,0 +1,59 @@
+{
+  "bleu1": 0.6471,
+  "bleu2": 0.4571,
+  "bleu3": 0.3137,
+  "bleu4": 0.2136,
+  "meteor": null,
+  "rouge_l": 0.4954,
+  "cider": 0.8205,
+  "per_reference": [
+    {
+      "bleu1": 0.6364,
+      "bleu2": 0.4458,
+      "bleu3": 0.3055,
+      "bleu4": 0.2095,
+      "rouge_l": 0.4876,
+      "cider": 0.7887,
+      "meteor": null
+    },
+    {
+      "bleu1": 0.6628,
+      "bleu2": 0.482,
+      "bleu3": 0.3378,
+      "bleu4": 0.235,
+      "rouge_l": 0.5149,
+      "cider": 0.8389,
+      "meteor": null
+    },
+    {
+      "bleu1": 0.6696,
+      "bleu2": 0.481,
+      "bleu3": 0.3349,
+      "bleu4": 0.2289,
+      "rouge_l": 0.5166,
+      "cider": 0.866,
+      "meteor": null
+    },
+    {
+      "bleu1": 0.6475,
+      "bleu2": 0.4564,
+      "bleu3": 0.311,
+      "bleu4": 0.2078,
+      "rouge_l": 0.4972,
+      "cider": 0.8211,
+      "meteor": null
+    },
+    {
+      "bleu1": 0.619,
+      "bleu2": 0.4201,
+      "bleu3": 0.2795,
+      "bleu4": 0.1866,
+      "rouge_l": 0.4606,
+      "cider": 0.7879,
+      "meteor": null
+    }
+  ],
+  "split": "test",
+  "images": 1000,
+  "note": "each reference scored against the other 4 (models are scored against 5); mean over k=1..5"
+}

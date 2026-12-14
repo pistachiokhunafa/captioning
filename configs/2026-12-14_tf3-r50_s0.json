@@ -1,0 +1,8 @@
+{
+  "model": "transformer",
+  "encoder": "frozen",
+  "features": "features_resnet50",
+  "seed": 0,
+  "est_gpu_min": 20,
+  "notes": "CORE: A12 ResNet-50 features"
+}

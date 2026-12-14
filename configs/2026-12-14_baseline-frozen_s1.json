@@ -1,0 +1,7 @@
+{
+  "model": "baseline",
+  "encoder": "frozen",
+  "seed": 1,
+  "est_gpu_min": 6,
+  "notes": "CORE: headline seed"
+}

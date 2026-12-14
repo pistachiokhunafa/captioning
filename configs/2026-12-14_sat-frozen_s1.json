@@ -1,0 +1,7 @@
+{
+  "model": "sat",
+  "encoder": "frozen",
+  "seed": 1,
+  "est_gpu_min": 12,
+  "notes": "CORE: headline seed"
+}

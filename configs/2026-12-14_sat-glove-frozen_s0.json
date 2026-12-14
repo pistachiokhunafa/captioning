@@ -1,0 +1,8 @@
+{
+  "model": "sat",
+  "encoder": "frozen",
+  "embedding": "glove_frozen",
+  "seed": 0,
+  "est_gpu_min": 14,
+  "notes": "CORE: A5 GloVe-300 frozen + Linear"
+}
