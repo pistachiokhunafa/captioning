@@ -1,0 +1,13 @@
+run 2026-12-14_sat-scratch_s0 | commit 32acbff | gpu NVIDIA L4 | seed 0 | model sat | encoder scratch
+vocab 2541 | train images 6000 | train captions 30000 | truncated 7 | params 13.4M
+epoch 1 | loss 4.901 | val BLEU-4 0.0731 (best bleu4 0.0731 @ 1) | 441s
+epoch 2 | loss 4.225 | val BLEU-4 0.0904 (best bleu4 0.0904 @ 2) | 679s
+epoch 3 | loss 3.996 | val BLEU-4 0.0691 (best bleu4 0.0904 @ 2) | 1041s
+epoch 4 | loss 3.847 | val BLEU-4 0.0881 (best bleu4 0.0904 @ 2) | 1463s
+epoch 5 | loss 3.729 | val BLEU-4 0.1030 (best bleu4 0.1030 @ 5) | 1885s
+epoch 6 | loss 3.630 | val BLEU-4 0.1021 (best bleu4 0.1030 @ 5) | 2214s
+epoch 7 | loss 3.537 | val BLEU-4 0.0927 (best bleu4 0.1030 @ 5) | 2493s
+epoch 8 | loss 3.453 | val BLEU-4 0.1119 (best bleu4 0.1119 @ 8) | 2836s
+epoch 9 | loss 3.375 | val BLEU-4 0.1019 (best bleu4 0.1119 @ 8) | 3085s
+epoch 10 | loss 3.299 | val BLEU-4 0.1032 (best bleu4 0.1119 @ 8) | 3323s
+test: CIDEr 0.264, BLEU-4 0.128 (beam 3) | 3386s
