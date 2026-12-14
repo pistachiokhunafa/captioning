@@ -1,5 +1,5 @@
 run_id,model,encoder,seed,smoke,commit,gpu,minutes,bleu1,bleu2,bleu3,bleu4,meteor,rouge_l,cider
-2026-12-14_smoke_s0,smoke,none,0,True,e77a1db,NVIDIA L4,0.0,,,,,,,
 2026-12-14_baseline-frozen_s0,baseline,frozen,0,False,5113a2e,NVIDIA L4,5.5,0.6395,0.4585,0.322,0.2252,0.2076,0.4695,0.5371
-2026-12-14_sat-frozen_s0,sat,frozen,0,False,a60f5f0,NVIDIA L4,0.6,0.6573,0.4782,0.3409,0.2375,0.215,0.4847,0.6
+2026-12-14_sat-frozen_s0,sat,frozen,0,False,a60f5f0,NVIDIA L4,11.7,0.6573,0.4782,0.3409,0.2375,0.215,0.4847,0.6
 2026-12-14_sat-ft_s0,sat,finetune,0,False,a60f5f0,NVIDIA L4,12.4,0.6636,0.4892,0.3528,0.2495,0.2225,0.4968,0.6365
+2026-12-14_smoke_s0,smoke,none,0,True,e77a1db,NVIDIA L4,0.0,,,,,,,

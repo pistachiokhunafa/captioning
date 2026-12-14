@@ -1,24 +1,309 @@
-# Image Captioning with Visual Attention -> Transformer Captioner
+# Image Captioning with Visual Attention → Transformer Captioner
 
-Image captioning project: starting from a CNN encoder + LSTM decoder with visual attention
-("Show, Attend and Tell"), then moving to a Transformer-based captioner.
+Two image-captioning models written from scratch in PyTorch (an LSTM with soft visual attention, then a
+Transformer decoder), trained on Flickr8k and compared against a no-attention baseline.
 
-## Layout
+> **Living document.** The tables marked *generated* are rebuilt from `results/` by
+> `scripts/build_readme_tables.py` after every fetched run; no number in them is typed by hand.
 
+## Current results
+
+*Generated from [`results/summary.csv`](results/summary.csv).*
+
+<!-- BEGIN results -->
+| Run | Model | Encoder | Seeds | CIDEr | BLEU-4 | Note |
+|---|---|---|---|---|---|---|
+| `baseline-frozen` | CNN-LSTM, no attention (baseline) | ResNet-101, frozen | 0 | 0.5371 | 0.2252 | seed 0 only, CIs pending |
+| `sat-frozen` | Show, Attend and Tell (Model A) | ResNet-101, frozen | 0 | 0.6000 | 0.2375 | seed 0 only, CIs pending |
+| `sat-ft` | Show, Attend and Tell (Model A) | ResNet-101, layer4 fine-tuned | 0 | 0.6365 | 0.2495 | seed 0 only, CIs pending |
+| Xu et al. 2015 (reference) | Show, Attend and Tell, soft attention | VGG (Oxford), as published | – | not reported | 0.195 | published number, see below |
+
+Test split of Flickr8k (Karpathy split, 1,000 images), beam search k = 3, all 5 references. **The reference row is not like-for-like:** Xu et al. used a VGG encoder and their own training setup; ours is ResNet-101 (ImageNet weights) with the settings in Method.
+
+<details><summary>All metrics per run (from <code>results/summary.csv</code>)</summary>
+
+| Run id | BLEU-1 | BLEU-2 | BLEU-3 | BLEU-4 | METEOR | ROUGE-L | CIDEr | Train min | GPU | Commit |
+|---|---|---|---|---|---|---|---|---|---|---|
+| [`2026-12-14_baseline-frozen_s0`](results/runs/2026-12-14_baseline-frozen_s0/) | 0.6395 | 0.4585 | 0.3220 | 0.2252 | 0.2076 | 0.4695 | 0.5371 | 5.5 | NVIDIA L4 | `5113a2e` |
+| [`2026-12-14_sat-frozen_s0`](results/runs/2026-12-14_sat-frozen_s0/) | 0.6573 | 0.4782 | 0.3409 | 0.2375 | 0.2150 | 0.4847 | 0.6000 | 11.7 | NVIDIA L4 | `a60f5f0` |
+| [`2026-12-14_sat-ft_s0`](results/runs/2026-12-14_sat-ft_s0/) | 0.6636 | 0.4892 | 0.3528 | 0.2495 | 0.2225 | 0.4968 | 0.6365 | 12.4 | NVIDIA L4 | `a60f5f0` |
+
+</details>
+<!-- END results -->
+
+---
+
+## Overview
+
+**Pipeline:** image → ResNet-101 (ImageNet) → 14 × 14 grid of 2048-d features → caption decoder
+(LSTM + soft attention, or Transformer) → beam search → caption → BLEU / METEOR / ROUGE-L / CIDEr against the
+5 human references.
+
+The project follows [PROJECT_SPEC.md](PROJECT_SPEC.md) phase by phase; deviations and the reasons for them are
+recorded in its Appendix A. Training runs on rented GPU nodes over SSH ([PLAN_E2E.md](PLAN_E2E.md)); all
+coding and testing happens on a laptop.
+
+## Results
+
+- The table above is the current state, **seed 0 only**. Mean ± 95 % confidence intervals over 3 seeds and
+  paired bootstrap comparisons are planned (PROJECT_SPEC.md §6, Phase 8); until then, differences between rows
+  are single observations.
+- In seed 0, the order of the rows is the expected one: soft attention scores above the no-attention baseline
+  on every metric, and fine-tuning ResNet-101's last block (`layer4`) scores above the frozen encoder.
+- Model selection used greedy-decoding validation BLEU-4 only; the test split was evaluated once per run, at the
+  end, with beam search. Per-epoch curves are in each run's `train_log.csv`.
+
+## Method
+
+### Data
+- **Flickr8k** images and captions (Kaggle `adityajn105/flickr8k`) with the **Karpathy split**
+  (`dataset_flickr8k.json`): 6,000 train / 1,000 val / 1,000 test images, 5 captions each, split **by image**
+  so all captions of an image are in one split (checked in `tests/test_data.py`).
+- Captions: lowercase, punctuation removed, whitespace tokens; `<pad>`=0, `<start>`=1, `<end>`=2, `<unk>`=3;
+  at most 30 words. Vocabulary from **training captions only**, words seen ≥ 5 times. The training logs record
+  the result: `vocab 2541 | train captions 30000 | truncated 7`
+  ([train.log](results/runs/2026-12-14_sat-frozen_s0/train.log)).
+- Images: resized to 256 × 256, ImageNet mean/std normalisation, no flip (see Appendix A #5 of the spec).
+
+### Encoder
+torchvision ResNet-101 (`IMAGENET1K_V2` weights) without its pooling and classifier, then
+`AdaptiveAvgPool2d(14, 14)` → 196 vectors of 2048 dimensions per image ([src/models/encoder.py](src/models/encoder.py)).
+- **Frozen** runs read features cached once for all 8,000 split images (float16,
+  [src/features.py](src/features.py)).
+- **Fine-tune** runs (`*-ft`) start from the matching frozen run's best checkpoint and train `layer4` with a
+  learning rate 4 × smaller than the decoder's (values in each run's `config.json`).
+
+### Baseline: CNN-LSTM without attention
+The mean of the 196 vectors initialises an LSTM's state; the LSTM input is the previous word's embedding only
+([src/models/baseline.py](src/models/baseline.py)).
+
+### Model A: Show, Attend and Tell (soft attention)
+With grid features $a_i$ ($i = 1..196$), LSTM state $h_{t-1}$ and previous word $y_{t-1}$
+([src/models/sat.py](src/models/sat.py)):
+
+$$e_{t,i} = w^\top \tanh(W_a a_i + W_h h_{t-1}), \qquad \alpha_t = \mathrm{softmax}(e_t), \qquad z_t = \sum_i \alpha_{t,i}\, a_i$$
+
+$$\beta_t = \sigma(W_\beta h_{t-1}), \qquad z_t \leftarrow \beta_t \odot z_t$$
+
+$$h_0 = \tanh(W_{h0}\, \bar a), \quad c_0 = \tanh(W_{c0}\, \bar a), \qquad (h_t, c_t) = \mathrm{LSTM}([E y_{t-1};\, z_t],\ (h_{t-1}, c_{t-1}))$$
+
+$$p(y_t) = \mathrm{softmax}(W_o\, \mathrm{dropout}(h_t))$$
+
+Loss: cross-entropy over non-padding words plus the doubly stochastic attention regulariser
+
+$$\mathcal{L} = \mathrm{CE} + \lambda \cdot \frac{1}{196} \sum_i \Big(1 - \sum_t \alpha_{t,i}\Big)^2, \qquad \lambda = 1,$$
+
+averaged over the 196 positions rather than summed as in the spec (Appendix A #1; evidence in
+[results/experiments/2026-12-14_att-reg-subset/](results/experiments/2026-12-14_att-reg-subset/)).
+The attention softmax is computed in float32.
+
+### Model B: Transformer decoder
+*Not built yet (Phase 6).* Planned: own multi-head attention, pre-LayerNorm decoder blocks with masked
+self-attention and cross-attention to the 196 image tokens (PROJECT_SPEC.md §4.4).
+
+### Training
+([src/train.py](src/train.py)) Adam; batch 64; dropout 0.5; gradient clipping at norm 5; learning rate × 0.8
+after 3 epochs without validation BLEU-4 improvement; early stop after 8. bf16 mixed precision on the GPU.
+Every epoch saves `last.pt` (and `best.pt` when validation improves) and rewrites `metrics.json`, so a lost
+node costs at most one epoch; re-running a finished run only repeats the final evaluation.
+
+### Decoding
+([src/decode.py](src/decode.py)) Greedy decoding for per-epoch validation; **beam search** (k = 3) for all
+reported metrics, scored as $\sum \log p / \mathrm{len}^{0.7}$, immediate word repetition blocked, at most 30 words.
+
+### Evaluation
+([src/evaluate.py](src/evaluate.py)) `pycocoevalcap` BLEU-1..4, METEOR (needs Java; skipped and recorded as
+missing if Java is absent), ROUGE-L and CIDEr, on the cleaned generated caption against all 5 references.
+**CIDEr** is the main metric, BLEU-4 the secondary one.
+
+## Techniques used
+
+*Generated from [TECHNIQUES.md](TECHNIQUES.md) and [docs/techniques_status.md](docs/techniques_status.md).*
+
+<!-- BEGIN techniques -->
+| # | Technique | Course | Tier | Status | Where in code | Result / evidence |
+|---|---|---|---|---|---|---|
+| 1 | Vectorised forward/backward, batching, masking | 1–2 | CORE | done | `src/data.py` `collate`, `src/models/sat.py` | `tests/test_data.py`, `tests/test_sat.py` |
+| 2 | Manual gradient check of the attention layer vs autograd | 1–2 | CORE | todo (Phase 3 add-on) | `tests/test_gradcheck.py` | – |
+| 3 | Weight initialisation: Xavier for linear/attention, He for ReLU/GELU paths, LSTM orthogonal recurrent weights, forget-gate bias = 1 | 1–2 | CORE | todo (Phase 3 add-on) | `utils.init_weights`, `init` | ablation A9 |
+| 4 | Optimisers implemented by PyTorch but compared: SGD+momentum, RMSprop, Adam, AdamW | 1–2 | CORE | todo (Adam done) | `optimizer` | ablation A4 |
+| 5 | Learning-rate schedules: step-on-plateau (Model A), linear warmup + cosine (Model B) | 1–2 | CORE | partly done: plateau ×0.8 measured in S2; warmup+cosine Phase 6 | `lr_patience`, `lr_decay`, `schedule` | `train_log.csv`; ablation A7 |
+| 6 | LR range test (find a good LR before full runs) | 1–2 | CORE | todo | `scripts/lr_finder.py` | `lr_finder.png` |
+| 7 | Mini-batch training, gradient clipping (norm) | 1–2 | CORE | done (grad-norm logging todo) | `grad_clip` | `train_log.csv` |
+| 8 | Regularisation: dropout, weight decay (L2), label smoothing, doubly stochastic attention reg. | 1–2 | CORE | dropout + `lambda_att` done; `weight_decay`, `label_smoothing` flags todo | `dropout`, `lambda_att`, `att_reg_reduce` | ablations A1, A8 |
+| 9 | Normalisation: BatchNorm (in ResNet), LayerNorm (Transformer), pre-LN vs post-LN | 1–2 | CORE | BN done; LN Phase 6 | `ln_position` | ablation A7 |
+| 10 | Early stopping on val BLEU-4, best-checkpoint selection | 1–2 | CORE | **measured** (S2: early stops at epochs 13–14) | `patience` | `results/runs/*/train_log.csv` |
+| 11 | Mixed precision (bf16 on L4/L40S, fp16+GradScaler on T4) | 1–2 | CORE | done (throughput logging todo) | `precision` | S2 runs |
+| 12 | Reproducibility: seeds, deterministic data order, config+commit saved | 1–2 | CORE | done | `seed`; `config.json`, `metrics.json` | every run folder |
+| 13 | Random hyperparameter search on a log scale (small budget: 8 short trials, Model B LR × dropout) | 1–2 | EXTRA-1 | todo (approved; ask before running) | `scripts/hparam_search.py` | `hparam_search.csv` |
+| 14 | Train/dev/test split by image (Karpathy), dev = model selection, test touched once at the end | 3 | CORE | done | `src/data.py` | `tests/test_data.py` |
+| 15 | Single-number metric (CIDEr) + satisficing metrics (BLEU-4, inference ms/image) | 3 | CORE | CIDEr/BLEU done; ms/image todo | `src/evaluate.py` | `results/summary.csv` |
+| 16 | Baseline first (no-attention CNN-LSTM) and human-level reference (score one reference caption against the other 4 = "human" CIDEr/BLEU) | 3 | CORE | baseline **measured** (S2); human baseline todo | `scripts/human_baseline.py` | `summary.csv` row |
+| 17 | Bias/variance diagnosis: train vs val loss and metrics; avoidable bias vs variance written up | 3 | CORE | todo (Phase 8) | `make_figures.py` | `bias_variance.png` |
+| 18 | Error analysis on 100 lowest-CIDEr test images, error categories counted | 3 | CORE | todo (Phase 8) | `results/error_analysis.csv` | README |
+| 19 | Learning curve: train on 25 / 50 / 100% of training images (Model B) — "would more data help?" | 3 | CORE | todo | `train_fraction` | ablation A10 |
+| 20 | Transfer learning (see section 3) | 3 | CORE | see 22–26 | – | – |
+| 21 | Multi-task learning: auxiliary head predicting which vocabulary words appear in the image (multi-label BCE from the encoder) added to the caption loss | 3 | EXTRA-3 | todo (approved; ask before running) | `models/aux_head.py`, `aux_tags_weight` | ablation A13 |
+| 22 | ImageNet-pretrained ResNet-101 encoder, **frozen** (feature extraction) | 4 | CORE | **measured** (`sat-frozen_s0`, `baseline-frozen_s0`) | `encoder: frozen` (= `encoder_trainable: none`) | `summary.csv` |
+| 23 | **Fine-tuning** the last block (layer4) with a 4× smaller LR (discriminative learning rates) | 4 | CORE | **measured** (`sat-ft_s0`: CIDEr 0.637 vs 0.600 frozen) | `encoder: finetune` (= `encoder_trainable: layer4`), `encoder_lr` 1e-4 vs `lr` 4e-4 | `summary.csv` |
+| 24 | **Gradual unfreezing**: layer4 → layer3 over epochs | 4 | EXTRA-2 | todo (approved; ask before running) | `unfreeze_schedule` | ablation A11 |
+| 25 | **Encoder comparison** (transfer from different pretrained models): ResNet-50 vs ResNet-101 (CNN) vs CLIP ViT-B/16 patch features (vision Transformer) | 4 | CORE (R50, R101) / EXTRA-2 (CLIP) | R101 done; R50, CLIP todo | `encoder_name` | ablation A12 |
+| 26 | **Random-init encoder** (no transfer) trained from scratch, short run — shows why transfer matters | 4 | CORE | todo | `encoder_pretrained: false` | ablation A3 |
+| 27 | Data augmentation: random resized crop (mild), horizontal flip (note left/right caveat), colour jitter — only when the encoder is trainable | 4 | CORE | flag `hflip` exists (off, see spec Appendix A #5); crop/jitter + `augment` todo | `augment` | fine-tune ablation row |
+| 28 | Feature caching (frozen encoder computed once) — engineering for speed | 4 | CORE | **measured** (8000 images in 70 s on an L4; zstd 6.4 GB → 0.8 GB) | `src/features.py` | `features/meta.json` |
+| 29 | Attention maps as visual explanation + Grad-CAM on the encoder for a predicted word (compare where attention vs gradients point) | 4 | CORE (attention) / EXTRA-3 (Grad-CAM) | attention **measured** (5 PNGs per SAT run); Grad-CAM todo | `src/visualize.py` | `results/runs/*/attention/` |
+| 30 | Word embeddings learned from scratch | 5 | CORE | **measured** (all S2 runs) | `embedding: learned` (implicit) | – |
+| 31 | **Transfer learning for text: pretrained GloVe embeddings** (frozen vs fine-tuned) | 5 | CORE | todo | `embedding`, `scripts/glove.py` | ablation A5 |
+| 32 | Embedding analysis: nearest neighbours + 2-D t-SNE/PCA of learned vs GloVe embeddings | 5 | CORE | todo (Phase 8) | `make_figures.py` | `embeddings.png` |
+| 33 | LSTM decoder, teacher forcing | 5 | CORE | **measured** | `src/models/sat.py` | S2 |
+| 34 | GRU vs LSTM decoder | 5 | EXTRA-2 | todo (approved; ask before running) | `rnn_cell` | ablation A14 |
+| 35 | Additive (Bahdanau) attention + gating β | 5 | CORE | done (β on); ablation todo | `use_beta` | ablation A2 |
+| 36 | Scaled dot-product, multi-head, masked self-attention, cross-attention (own implementation) | 5 | CORE | todo (Phase 6) | `src/models/attention.py` | tests |
+| 37 | Positional encodings: learned vs sinusoidal | 5 | CORE | todo (Phase 6) | `pos_enc` | ablation A6 |
+| 38 | Weight tying (embedding ↔ output) | 5 | CORE | todo (Phase 6) | `tie_weights` | ablation A6b |
+| 39 | Beam search with length normalisation, no-repeat; greedy vs beam | 5 | CORE | done (beam 3 used for all metrics); sweep todo | `beam_size`, `length_penalty` (= `length_alpha`) | decoding sweep |
+| 40 | Scheduled sampling (reduce exposure bias) for Model A | 5 | EXTRA-3 | todo (approved; ask before running) | `scheduled_sampling` | ablation A15 |
+| 41 | **Self-critical sequence training (SCST)**: REINFORCE fine-tuning on CIDEr with greedy baseline, starting from the best Model B checkpoint | 5 | EXTRA-1 | todo (approved; ask before running) | `train_scst.py` | row "tf3-ft + SCST" |
+| 42 | BLEU/METEOR/ROUGE/CIDEr metrics, and their limits (CIDEr vs human judgement discussion) | 5 | CORE | metrics **measured** (METEOR works on the node); discussion todo | `src/evaluate.py` | README |
+| 43 | ONNX export of encoder + decoder step | beyond | CORE | todo (Phase 9) | `scripts/export_onnx.py` | demo |
+| 44 | Post-training **int8 dynamic quantisation**; size + latency + CIDEr before/after | beyond | CORE | todo (Phase 9) | `scripts/export_onnx.py` | README table |
+| 45 | **Knowledge distillation**: small Transformer (2 layers, d=256) trained to match the best model's soft outputs; size/speed vs CIDEr | beyond | EXTRA-2 | todo (approved; ask before running) | `distill_from` | row "distilled-small" |
+| 46 | **Ensembling**: average log-probs of the 3 seeds at decode time | beyond | EXTRA-1 | todo (approved; decode only) | `decode.py ensemble` | row "tf3-ft ×3 ensemble" |
+| 47 | Checkpoint averaging (last 3 epochs) | beyond | EXTRA-1 | todo (approved; decode only) | `scripts/avg_ckpt.py` | row |
+| 48 | Browser demo (ONNX Runtime Web) with per-word attention heatmaps | beyond | CORE | todo (Phase 9) | `demo/` | live link |
+
+Generated from [TECHNIQUES.md](TECHNIQUES.md) and [docs/techniques_status.md](docs/techniques_status.md). *measured* = has a result in `results/`.
+<!-- END techniques -->
+
+## Ablations
+
+*Not run yet* (planned for session S4, PLAN_E2E.md §4b; seed 0, frozen ResNet-101 features unless stated).
+
+| Id | Change | Model | CIDEr | BLEU-4 |
+|---|---|---|---|---|
+| A1 | λ_att = 0 | Model A | – | – |
+| A2 | no gate β | Model A | – | – |
+| A3 | random-init encoder (no transfer) | Model A | – | – |
+| A4 | RMSprop / SGD + momentum instead of Adam | Model A | – | – |
+| A5 | GloVe embeddings, frozen / fine-tuned | Model A | – | – |
+| A6 | sinusoidal positions; A6b no weight tying | Model B | – | – |
+| A7 | post-LN, no warmup | Model B | – | – |
+| A8 | label smoothing 0 | Model B | – | – |
+| A9 | default PyTorch init | Model B | – | – |
+| A10 | 25 % / 50 % of training images | Model B | – | – |
+| A12 | ResNet-50 features | Model B | – | – |
+
+## Error analysis
+
+*Planned (Phase 8):* the 100 test images with the lowest CIDEr, each labelled with an error category, counted in
+`results/error_analysis.csv`.
+
+## Attention examples
+
+*Generated.*
+
+<!-- BEGIN attention -->
+From [`2026-12-14_sat-ft_s0`](results/runs/2026-12-14_sat-ft_s0/) (test images, beam search; one panel per generated word, its 14 × 14 attention map upsampled over the image, one colour scale per image).
+
+**1056338697_4f7d7ce270.jpg**  
+Generated: *a man in a blue shirt is standing in front of a crowd*  
+Reference: *a blond woman in a blue shirt appears to wait for a ride*
+
+![attention for 1056338697_4f7d7ce270](results/figures/attention_2026-12-14_sat-ft_s0_1056338697_4f7d7ce270.png)
+
+**106490881_5a2dd9b7bd.jpg**  
+Generated: *a young boy in swim trunks is running on the beach*  
+Reference: *a boy in his blue swim shorts at the beach*
+
+![attention for 106490881_5a2dd9b7bd](results/figures/attention_2026-12-14_sat-ft_s0_106490881_5a2dd9b7bd.png)
+
+**1082379191_ec1e53f996.jpg**  
+Generated: *a man and woman are sitting on a bench*  
+Reference: *a lady and a man with no shirt sit on a dock*
+
+![attention for 1082379191_ec1e53f996](results/figures/attention_2026-12-14_sat-ft_s0_1082379191_ec1e53f996.png)
+<!-- END attention -->
+
+## What didn't work
+
+- **Missing packages on the GPU node.** `pycocoevalcap` and later `matplotlib` were installed on the laptop but
+  not listed in `requirements.txt`. The first S2 attempt crashed at the first validation; `sat-frozen` then
+  finished training but crashed while drawing heatmaps. Fix: a test that imports every library the code uses,
+  run on the node before any run is queued ([tests/test_imports.py](tests/test_imports.py)).
+- **Re-evaluation of `sat-frozen`.** It was trained at commit `5113a2e`; its final evaluation was re-run from the
+  saved checkpoints at `a60f5f0`, whose only code change skips training for a run that had already finished.
+  Its `metrics.json` records the evaluation commit; see
+  [NOTE.md](results/runs/2026-12-14_sat-frozen_s0/NOTE.md).
+- **The spec's attention regulariser (sum over 196 positions, λ = 1)** dwarfed the caption loss and pushed
+  attention towards uniform in a small local test; replaced by the mean
+  ([experiment](results/experiments/2026-12-14_att-reg-subset/README.md)).
+- **Wrong PyTorch build on the node.** The newest PyTorch wheel needed a newer NVIDIA driver than the node had,
+  so the GPU was invisible; setup now installs the build matching the driver's CUDA version and stops if no GPU
+  is found.
+- **Kaggle as the GPU platform.** Runs waited in Kaggle's queue for over an hour without starting; training
+  moved to rented E2E Networks nodes. The Kaggle scripts are kept as a backup.
+
+## Limitations
+
+- **Coarse attention grid.** At 256 × 256 input, ResNet-101's last block produces an 8 × 8 grid; pooling it
+  to 14 × 14 interpolates rather than adds detail, so heatmaps are coarse.
+- **Small dataset, single seed so far.** Flickr8k has 6,000 training images; current differences are
+  single-seed observations without confidence intervals.
+- **Metrics.** BLEU and CIDEr reward n-gram overlap with 5 references; a correct caption worded differently
+  scores low, and they do not measure factual correctness (e.g. the first attention example below says
+  "a man" where the references say "a blond woman").
+- **Pretrained encoder.** ImageNet features carry ImageNet's biases; only `layer4` is ever fine-tuned.
+- **No flip augmentation.** Turned off for comparability (frozen runs use cached features) and because flips
+  contradict "left/right" in captions.
+- **Not like-for-like with the paper.** Different encoder (ResNet-101 vs VGG), preprocessing and training
+  details.
+
+## Written by me vs library
+
+| Written in this project | From a library |
+|---|---|
+| Caption cleaning, vocabulary, Karpathy-split loading, datasets, padding/collate ([src/data.py](src/data.py)) | PyTorch (tensors, autograd, `nn.LSTMCell`, `nn.Linear`, optimisers, AMP) |
+| Soft attention, gate β, Show-Attend-Tell decoder, baseline decoder, attention regulariser ([src/models/](src/models/)) | torchvision ResNet-101 architecture and ImageNet weights |
+| Training loop: early stopping, LR decay, checkpoint/resume, fine-tune from checkpoint ([src/train.py](src/train.py)) | `pycocoevalcap` metric implementations (BLEU, METEOR, ROUGE-L, CIDEr) |
+| Greedy and beam search with length normalisation and no-repeat ([src/decode.py](src/decode.py)) | matplotlib (figures), Pillow (image loading), NumPy |
+| Feature caching with a self-check ([src/features.py](src/features.py)) | Kaggle CLI (dataset download) |
+| GPU-node tooling: setup, run queue with dependencies and GPU slots, fetch + verification ([scripts/](scripts/)) | rsync, tmux, zstd |
+| Tests ([tests/](tests/)) | pytest |
+
+## Reproduce
+
+```bash
+# 1. Laptop: environment and data
+python3 -m venv ~/venvs/captioning && source ~/venvs/captioning/bin/activate
+pip install -r requirements.txt kaggle            # Kaggle API key in ~/.kaggle/kaggle.json
+kaggle datasets download adityajn105/flickr8k -p data/flickr8k --unzip
+kaggle datasets download shtvkumar/karpathy-splits -f dataset_flickr8k.json -p data/karpathy
+python scripts/make_small_subset.py               # 200-image subset for tests
+python -m src.data --data data                    # split counts and vocabulary size
+pytest -q
+
+# 2. GPU node session (node address in configs/env.local.json: {"e2e_host": "root@<ip>"})
+scripts/remote_setup.sh                           # packages, code, PyTorch for the node's CUDA, data, features
+scripts/remote_run.sh configs/2026-12-14_sat-frozen_s0.json \
+                      configs/2026-12-14_baseline-frozen_s0.json \
+                      configs/2026-12-14_sat-ft_s0.json   # queued on the node; sat-ft waits for sat-frozen
+scripts/remote_status.sh                          # progress, GPU use
+
+# 3. Fetch, verify, commit, push (also regenerates this README's tables), then close the session
+scripts/remote_fetch.sh 2026-12-14_sat-frozen_s0
+scripts/remote_end_session.sh                     # prints "Safe to delete the node now."
 ```
-src/              model, data and training code
-tests/            unit tests
-scripts/          entry points (train, evaluate, caption an image)
-kaggle/           notebooks / scripts for running on Kaggle
-configs/          experiment configs
-results/runs/     run logs and metrics
-results/figures/  plots and attention visualizations
-data/             datasets (git-ignored)
-checkpoints/      model weights (git-ignored)
-```
 
-## Notes
+Single run without the node tooling: `python -m src.train --config configs/<id>.json --data <data dir> --out <dir>`.
 
-- `data/`, `checkpoints/`, weight files (`*.pt`, `*.pth`, `*.onnx`), `kaggle.json` and `.env`
-  are git-ignored. Never commit API keys or large files.
-- The project lives on an external drive (`~/T7/captioning` -> `/Volumes/T7 Shield/captioning`).
+## References
+
+- K. Xu et al., "Show, Attend and Tell: Neural Image Caption Generation with Visual Attention," ICML 2015.
+- O. Vinyals et al., "Show and Tell: A Neural Image Caption Generator," CVPR 2015.
+- A. Karpathy and L. Fei-Fei, "Deep Visual-Semantic Alignments for Generating Image Descriptions," CVPR 2015 (data split).
+- M. Hodosh, P. Young and J. Hockenmaier, "Framing Image Description as a Ranking Task," JAIR 2013 (Flickr8k).
+- K. He et al., "Deep Residual Learning for Image Recognition," CVPR 2016.
+- A. Vaswani et al., "Attention Is All You Need," NeurIPS 2017.
+- K. Papineni et al., "BLEU: a Method for Automatic Evaluation of Machine Translation," ACL 2002.
+- R. Vedantam, C. L. Zitnick and D. Parikh, "CIDEr: Consensus-based Image Description Evaluation," CVPR 2015.
+- S. Banerjee and A. Lavie, "METEOR," ACL Workshop 2005; C.-Y. Lin, "ROUGE," ACL Workshop 2004.

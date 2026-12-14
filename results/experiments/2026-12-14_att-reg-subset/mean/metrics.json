@@ -1,0 +1,41 @@
+{
+  "run_id": "2026-12-14_sat-regmean_s0",
+  "smoke": false,
+  "status": "finished",
+  "commit": "9cf88caa226a3ea679ba126cf6e5ab4c282ac634",
+  "gpu": "Apple MPS",
+  "seed": 0,
+  "model": "sat",
+  "encoder": "frozen",
+  "epochs_run": 8,
+  "best_epoch": 8,
+  "val_bleu4_greedy": 0.1116,
+  "seconds": 58.4,
+  "bleu1": 0.4398,
+  "bleu2": 0.2586,
+  "bleu3": 0.1634,
+  "bleu4": 0.1037,
+  "meteor": null,
+  "rouge_l": 0.3496,
+  "cider": 0.129,
+  "decode": "greedy",
+  "test": {
+    "bleu1": 0.4398,
+    "bleu2": 0.2586,
+    "bleu3": 0.1634,
+    "bleu4": 0.1037,
+    "rouge_l": 0.3496,
+    "cider": 0.129,
+    "meteor": null,
+    "attention_entropy": 0.7632
+  },
+  "val": {
+    "bleu1": 0.4711,
+    "bleu2": 0.3163,
+    "bleu3": 0.1812,
+    "bleu4": 0.1116,
+    "rouge_l": 0.3671,
+    "cider": 0.1406,
+    "meteor": null
+  }
+}

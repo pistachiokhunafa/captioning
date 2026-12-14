@@ -39,9 +39,10 @@ fetch_one() {
 
   # 3. Summary, tests, commit, push.
   local HEADLINE; HEADLINE="$("$PY" scripts/update_summary.py "$DEST" | tail -1)"
+  "$PY" scripts/build_readme_tables.py   # README results/techniques/attention tables
   "$PY" -m pytest -q
   git diff --cached --quiet || { echo "other changes are staged; commit them first (results are in $DEST)" >&2; return 1; }
-  git add "$DEST" results/summary.csv
+  git add "$DEST" results/summary.csv README.md results/figures
   git commit -q -m "run $ID: $HEADLINE"
   git push -q
 
@@ -88,7 +89,7 @@ if n_files == 0:
     sys.exit("verification saw no files from the node")
 print(f"verified: {n_files} result file(s), {n_ckpt} checkpoint(s), sizes match")
 ' "$DEST" "$CK"
-  [ -z "$(git status --porcelain -- "$DEST" results/summary.csv)" ] || { echo "uncommitted changes in $DEST" >&2; return 1; }
+  [ -z "$(git status --porcelain -- "$DEST" results/summary.csv README.md results/figures)" ] || { echo "uncommitted changes in $DEST" >&2; return 1; }
   [ -n "$(git ls-files "$DEST")" ] || { echo "$DEST is not committed" >&2; return 1; }
   git fetch -q origin
   [ -z "$(git log origin/main..HEAD --oneline -- "$DEST")" ] || { echo "$DEST commit not pushed" >&2; return 1; }

@@ -1,0 +1,11 @@
+run 2026-12-14_sat-regmean_s0 | commit 9cf88ca | gpu Apple MPS | seed 0
+vocab 241 | train captions 700 | truncated 0
+epoch 1 | loss 5.226 | val BLEU-4 0.0000 (best 0.0000 @ 1) | 9s
+epoch 2 | loss 4.473 | val BLEU-4 0.0477 (best 0.0477 @ 2) | 16s
+epoch 3 | loss 4.131 | val BLEU-4 0.0509 (best 0.0509 @ 3) | 23s
+epoch 4 | loss 3.846 | val BLEU-4 0.0471 (best 0.0509 @ 3) | 29s
+epoch 5 | loss 3.598 | val BLEU-4 0.0857 (best 0.0857 @ 5) | 36s
+epoch 6 | loss 3.384 | val BLEU-4 0.1084 (best 0.1084 @ 6) | 43s
+epoch 7 | loss 3.202 | val BLEU-4 0.0950 (best 0.1084 @ 6) | 50s
+epoch 8 | loss 3.037 | val BLEU-4 0.1116 (best 0.1116 @ 8) | 56s
+test: CIDEr 0.129, BLEU-4 0.104 (greedy) | 58s

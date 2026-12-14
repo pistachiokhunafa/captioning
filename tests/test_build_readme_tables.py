@@ -1,0 +1,79 @@
+import csv
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+import build_readme_tables as b  # noqa: E402
+
+COLUMNS = ["run_id", "model", "encoder", "seed", "smoke", "commit", "gpu", "minutes",
+           "bleu1", "bleu2", "bleu3", "bleu4", "meteor", "rouge_l", "cider"]
+README = """# T
+
+<!-- BEGIN results -->
+old
+<!-- END results -->
+
+hand-written text stays
+
+<!-- BEGIN techniques -->
+<!-- END techniques -->
+
+<!-- BEGIN attention -->
+<!-- END attention -->
+"""
+
+
+def make_root(tmp_path: Path, rows: list[dict]) -> Path:
+    (tmp_path / "results" / "runs").mkdir(parents=True)
+    with (tmp_path / "results" / "summary.csv").open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=COLUMNS)
+        w.writeheader()
+        for r in rows:
+            w.writerow({c: r.get(c, "") for c in COLUMNS})
+    (tmp_path / "TECHNIQUES.md").write_text(
+        "## 1. Course 1–2: x\n\n| # | Technique | Tier | Where |\n|---|---|---|---|\n| 1 | Batching | CORE | x |\n"
+        "| 13 | Search | EXTRA-1 | y |\n")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "techniques_status.md").write_text(
+        "| # | Technique | Tier | Status | Where / flag | Evidence |\n|---|---|---|---|---|---|\n"
+        "| 1 | Batching | CORE | done | `collate` | tests |\n")
+    (tmp_path / "README.md").write_text(README)
+    return tmp_path
+
+
+def row(run_id, cider, bleu4, model="sat", encoder="frozen", smoke="False"):
+    return {"run_id": run_id, "model": model, "encoder": encoder, "smoke": smoke, "commit": "abc1234",
+            "gpu": "NVIDIA L4", "minutes": "12.0", "bleu4": bleu4, "cider": cider}
+
+
+def test_single_seed_marked_and_smoke_excluded_and_idempotent(tmp_path):
+    root = make_root(tmp_path, [row("2026-12-14_smoke_s0", "", "", model="smoke", smoke="True"),
+                                row("2026-12-14_sat-frozen_s0", "0.6", "0.2375")])
+    old, new = b.build(root)
+    assert "seed 0 only, CIs pending" in new and "smoke" not in new.split("BEGIN results")[1].split("END results")[0]
+    assert "| `sat-frozen` |" in new and "0.6000" in new and "0.2375" in new
+    assert "Xu et al. 2015" in new and "not like-for-like" in new
+    assert "hand-written text stays" in new and "\nold\n" not in new
+    (root / "README.md").write_text(new)
+    assert b.build(root)[1] == new                              # second run changes nothing
+
+
+def test_multiple_seeds_mean_sd(tmp_path):
+    root = make_root(tmp_path, [row(f"2026-12-14_sat-frozen_s{s}", c, "0.2") for s, c in [(0, "0.6"), (1, "0.7"), (2, "0.8")]])
+    new = b.build(root)[1]
+    assert "| 0, 1, 2 |" in new and "0.7000 ± 0.1000" in new and "mean ± sd over 3 seeds" in new
+
+
+def test_techniques_join(tmp_path):
+    new = b.build(make_root(tmp_path, []))[1]
+    assert "| 1 | Batching | 1–2 | CORE | done | `collate` | tests |" in new
+    assert "| 13 | Search | 1–2 | EXTRA-1 | todo | – | – |" in new
+
+
+def test_missing_marker_is_an_error(tmp_path):
+    root = make_root(tmp_path, [])
+    (root / "README.md").write_text(README.replace("<!-- END attention -->", ""))
+    with pytest.raises(ValueError, match="attention"):
+        b.build(root)
