@@ -8,3 +8,4 @@ run_id,model,encoder,seed,smoke,commit,gpu,minutes,bleu1,bleu2,bleu3,bleu4,meteo
 2026-12-14_sat-scratch_s0,sat,scratch,0,False,32acbff,NVIDIA L4,56.4,0.5103,0.3183,0.1986,0.1276,0.1555,0.3798,0.2637,train,
 2026-12-14_tf3-sinpos_s0,transformer,frozen,0,False,32acbff,NVIDIA L4,16.4,0.6486,0.4614,0.3168,0.215,0.2076,0.4747,0.5529,train,
 2026-12-14_hp-tf3-t1_s0,transformer,frozen,0,False,32acbff,NVIDIA L4,6.3,0.6056,0.4195,0.2837,0.1913,0.1927,0.4443,0.4605,train,
+2026-12-14_hp-tf3-t2_s0,transformer,frozen,0,False,32acbff,NVIDIA L4,6.5,0.6309,0.4531,0.3212,0.2241,0.2101,0.4691,0.5736,train,
