@@ -21,6 +21,11 @@ def make_row(run_dir: Path) -> dict:
     config = json.loads((run_dir / "config.json").read_text())
     metrics = json.loads((run_dir / "metrics.json").read_text())
     seconds = metrics.get("seconds")
+    log = run_dir / "train_log.csv"
+    if log.exists():   # a resumed run restarts its timer; training time is in the last log row
+        rows = list(csv.DictReader(log.open()))
+        if rows and rows[-1].get("seconds"):
+            seconds = max(float(seconds or 0), float(rows[-1]["seconds"]))
     row = {
         "run_id": run_dir.name,
         "model": config.get("model", ""),

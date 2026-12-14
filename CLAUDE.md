@@ -2,6 +2,11 @@
 
 Follow PROJECT_SPEC.md for all project work.
 Compute: follow PLAN_E2E.md (E2E over SSH); Kaggle is backup only.
+Implement every CORE technique in TECHNIQUES.md as a config flag with a test or measured result; EXTRA tiers
+(EXTRA-1/2/3, approved 2026-12-14) are built in their phases, but ask the user before running any EXTRA run.
+Keep docs/techniques_status.md up to date. Don't change finished code unnecessarily.
+Before every E2E session: show the run list, estimated GPU hours and ₹ (L4 ≈ ₹49/h), and stop if the total
+would exceed the user's remaining credit.
 
 ## Project
 Image captioning portfolio project. Both models are written from scratch in PyTorch and trained on
