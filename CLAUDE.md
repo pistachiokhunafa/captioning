@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+Follow PROJECT_SPEC.md for all project work.
+
 ## Project
 Image captioning portfolio project. Both models are written from scratch in PyTorch and trained on
 **Flickr8k with the Karpathy split**:
