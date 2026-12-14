@@ -17,6 +17,7 @@ Transformer decoder), trained on Flickr8k and compared against a no-attention ba
 | `sat-frozen` | Show, Attend and Tell (Model A) | ResNet-101, frozen | 0 | 0.6000 | 0.2375 | seed 0 only, CIs pending |
 | `sat-ft` | Show, Attend and Tell (Model A) | ResNet-101, layer4 fine-tuned | 0 | 0.6365 | 0.2495 | seed 0 only, CIs pending |
 | `tf3-frozen` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5655 | 0.2186 | seed 0 only, CIs pending |
+| `hp-tf3-t1` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.4605 | 0.1913 | seed 0 only, CIs pending |
 | `sat-scratch` | Show, Attend and Tell (Model A) | ResNet-101, random init, trained | 0 | 0.2637 | 0.1276 | seed 0 only, CIs pending |
 | `sat-ss` | Show, Attend and Tell (Model A) | ResNet-101, frozen | 0 | 0.6040 | 0.2401 | seed 0 only, CIs pending |
 | `tf3-sinpos` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5529 | 0.2150 | seed 0 only, CIs pending |
@@ -33,6 +34,7 @@ Test split of Flickr8k (Karpathy split, 1,000 images), beam search k = 3, all 5 
 | [`2026-12-14_sat-frozen_s0`](results/runs/2026-12-14_sat-frozen_s0/) | 0.6573 | 0.4782 | 0.3409 | 0.2375 | 0.2150 | 0.4847 | 0.6000 | 11.7 | NVIDIA L4 | `a60f5f0` |
 | [`2026-12-14_sat-ft_s0`](results/runs/2026-12-14_sat-ft_s0/) | 0.6636 | 0.4892 | 0.3528 | 0.2495 | 0.2225 | 0.4968 | 0.6365 | 12.4 | NVIDIA L4 | `a60f5f0` |
 | [`2026-12-14_tf3-frozen_s0`](results/runs/2026-12-14_tf3-frozen_s0/) | 0.6286 | 0.4513 | 0.3160 | 0.2186 | 0.2133 | 0.4741 | 0.5655 | 12.5 | NVIDIA L4 | `32acbff` |
+| [`2026-12-14_hp-tf3-t1_s0`](results/runs/2026-12-14_hp-tf3-t1_s0/) | 0.6056 | 0.4195 | 0.2837 | 0.1913 | 0.1927 | 0.4443 | 0.4605 | 6.3 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_sat-scratch_s0`](results/runs/2026-12-14_sat-scratch_s0/) | 0.5103 | 0.3183 | 0.1986 | 0.1276 | 0.1555 | 0.3798 | 0.2637 | 56.4 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_sat-ss_s0`](results/runs/2026-12-14_sat-ss_s0/) | 0.6655 | 0.4881 | 0.3464 | 0.2401 | 0.2164 | 0.4904 | 0.6040 | 26.6 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_tf3-sinpos_s0`](results/runs/2026-12-14_tf3-sinpos_s0/) | 0.6486 | 0.4614 | 0.3168 | 0.2150 | 0.2076 | 0.4747 | 0.5529 | 16.4 | NVIDIA L4 | `32acbff` |
