@@ -10,3 +10,5 @@ __pycache__/
 kaggle_outputs/
 kaggle.json
 .env
+remote_outputs/
+configs/env.local.json

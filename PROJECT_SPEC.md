@@ -38,7 +38,7 @@ against all 5 references, never teacher-forced.
 | Project folder | `~/T7/captioning` (symlink to `/Volumes/T7 Shield/captioning`, an exFAT SSD) |
 | Python env | `~/venvs/captioning` (on the Mac). Activate: `source ~/venvs/captioning/bin/activate` |
 | Local device | `mps` for tests and tiny debug runs only |
-| GPU training | Kaggle, T4 GPU, via Kaggle CLI (`~/.kaggle/kaggle.json` already set up) |
+| GPU training | **E2E Networks L40S node over SSH — see PLAN_E2E.md.** Kaggle T4 via Kaggle CLI is backup only (`~/.kaggle/kaggle.json` is still used to download data) |
 | GitHub | Private repo `pistachiokhunafa/captioning`, branch `main`, `gh` already logged in |
 | Kaggle username | `KAGGLE_USERNAME` ← ask me once and store it in `configs/env.json` |
 
@@ -107,8 +107,10 @@ captioning/
 - **Local copy for Mac tests:** download a 200-image subset into `data/flickr8k_small/` (not committed).
 
 Feature caching (Phase 2): run frozen ResNet-101 (`IMAGENET1K_V2`) once on all 8k images on Kaggle,
-adaptive-pool to 14×14, store fp16 `(196, 2048)` per image (~6.4 GB total) as a **private Kaggle dataset**
-`<user>/flickr8k-resnet101-14x14`. Frozen-encoder runs read these features instead of images.
+adaptive-pool to 14×14, store fp16 `(196, 2048)` per image (~6.4 GB total) in `/root/data/features` on the
+E2E node, and keep a tar of them on the T7 so later sessions upload it instead of recomputing (PLAN_E2E.md §4).
+(Kaggle backup: private Kaggle dataset `<user>/flickr8k-resnet101-14x14`.) Frozen-encoder runs read these
+features instead of images.
 
 ---
 
@@ -157,7 +159,7 @@ CLI: `python -m src.train --config configs/<id>.json --data <dir> --out <dir> [-
 | Grad clip | 5.0 | 1.0 |
 | Epochs | max 30, early stop patience 8 on val BLEU-4 (greedy) | same |
 | Fine-tune phase | layer4 unfrozen, lr 1e-4, 5 epochs | same |
-| Precision | fp16 autocast + GradScaler on T4; attention softmax in fp32 | same |
+| Precision | bf16 autocast on the L40S (no GradScaler); fp16 + GradScaler only on a Kaggle T4; attention softmax in fp32 | same |
 
 Every epoch: save `last.pt` and (if improved) `best.pt`; append a row to `train_log.csv`
 (epoch, train_loss, val_bleu4, lr, seconds); write `metrics.json` so a timed-out run still has results.
@@ -180,7 +182,11 @@ Seeding: `torch.manual_seed`, `numpy`, `random`, `torch.backends.cudnn.determini
 
 ---
 
-## 7. Kaggle workflow (exact)
+## 7. Kaggle workflow (BACKUP ONLY)
+
+> **Superseded:** training runs on an E2E Networks node over SSH. Follow **PLAN_E2E.md** (scripts
+> `remote_setup.sh`, `remote_run.sh`, `remote_status.sh`, `remote_fetch.sh`, `remote_end_session.sh`).
+> The Kaggle workflow below is kept as a backup and still works.
 
 `kaggle/kernel-metadata.json`:
 ```json
@@ -242,6 +248,9 @@ Overfit tests run on CPU/MPS in < 60 s using `data/flickr8k_small/`.
 ---
 
 ## 9. Phases (stop for review after each)
+
+> Where each phase runs is now given by PLAN_E2E.md §5 (Mac, or E2E sessions S1–S4); the "Runs on"
+> column below is the original Kaggle plan.
 
 | Phase | Task | Runs on | Done when |
 |---|---|---|---|
