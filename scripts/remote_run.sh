@@ -31,7 +31,7 @@ COMMIT="$(git rev-parse HEAD)"
 # Preflight on the node: install requirements and run the fast tests there, so a missing package or a
 # node-only problem fails here in seconds instead of after an epoch of paid GPU time.
 echo "Preflight on the node..."
-rssh "cd $RDIR && $RVENV/bin/pip install -q -r requirements.txt && $RVENV/bin/python -m pytest -q -x -p no:cacheprovider tests/test_evaluate.py tests/test_decode.py tests/test_data.py 2>&1 | tail -3" \
+rssh "set -o pipefail; cd $RDIR && $RVENV/bin/pip install -q -r requirements.txt && $RVENV/bin/python -m pytest -q -x -p no:cacheprovider tests/test_evaluate.py tests/test_decode.py tests/test_data.py 2>&1 | tail -3" \
   || { echo "Preflight failed on the node: nothing queued." >&2; exit 1; }
 
 for i in "${!IDS[@]}"; do
