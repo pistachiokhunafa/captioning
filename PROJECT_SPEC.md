@@ -313,3 +313,18 @@ total ≈ 20–25 GPU-h. Queue runs so the weekly quota is never exceeded; ask m
 - After each phase: summary of what was built, test results, commit hash, and what's next.
 - If something in this spec is wrong or impossible (dataset missing, library error), stop and tell me
   with options instead of improvising.
+
+---
+
+## Appendix A. Decisions taken (2026-12-14)
+
+The user asked Claude Code to decide these on scientific grounds. Defaults live in `src/train.py` (`DEFAULTS`).
+
+| # | Topic | Decision | Why |
+|---|---|---|---|
+| 1 | Attention regulariser (§4.3) | `λ · mean_i (1 − Σ_t α_ti)²`, λ = 1 (`att_reg_reduce: "mean"`) | The spec's sum over 196 cells with λ = 1 is ~173 vs CE ~2 and drove attention to near-uniform in a test (normalised entropy 0.99; mean: 0.76). Mean = sum with λ/196, as in common SAT implementations. `sat-nolambda` stays as the ablation. |
+| 2 | Image size | 256 × 256 (as spec) | Features are cached and verified at 256; A and B share the encoder, so the comparison is fair. Limitation for the README: ResNet-101 gives an 8 × 8 grid at 256, pooled to 14 × 14, so heatmaps are coarse. 448 would roughly triple fine-tune cost. |
+| 3 | Fine-tune runs (`*-ft`) | Continue from the matching frozen run's `best.pt` (`init_from`), 5 epochs, layer4 lr 1e-4, decoder lr 4e-4 | Standard two-stage fine-tuning; the ft row measures "frozen + 5 epochs of layer4". The node queue starts it after its frozen run finishes with exit 0. |
+| 4 | LR schedule (§5, A/baseline) | ×0.8 after 3 epochs without val BLEU-4 improvement (`lr_patience: 3`); early stop after 8 (`patience: 8`) | With 8 and 8 the decay could never act before the stop. |
+| 5 | Horizontal flip (§3) | Off for all runs (`hflip: false`) | Cached-feature (frozen) runs cannot be flipped, so flipping only ft runs would confound "frozen vs ft"; flips also contradict "left/right" in captions (already a listed limitation). |
+| 6 | Hardware | E2E NVIDIA L4 24 GB (not L40S): bf16, max 2 runs at once (`configs/env.local.json`) | What the node provides. |

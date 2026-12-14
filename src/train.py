@@ -23,8 +23,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULTS = {
     "model": "sat", "encoder": "frozen", "seed": 0,
     "epochs": 30, "batch_size": 64, "lr": 4e-4, "encoder_lr": 1e-4,
-    "dropout": 0.5, "lambda_att": 1.0, "att_reg_reduce": "sum", "use_beta": True, "deep_output": False,
-    "grad_clip": 5.0, "patience": 8, "lr_patience": 8, "lr_decay": 0.8,
+    "dropout": 0.5, "lambda_att": 1.0, "att_reg_reduce": "mean", "use_beta": True, "deep_output": False,
+    "grad_clip": 5.0, "patience": 8, "lr_patience": 3, "lr_decay": 0.8, "hflip": False,
     "precision": "bf16", "image_size": 256, "workers": 8, "features_in_memory": True,
     "init_from": None, "val_batch_size": 256, "beam_size": 3, "length_penalty": 0.7, "n_samples": 20, "n_attention": 5,
 }
@@ -111,7 +111,7 @@ class Inputs:
         if self.finetune:
             from src.models.encoder import Encoder
             self.encoder = Encoder(pretrained=True, finetune_layer4=True).to(device)
-            self.train_ds = CaptionDataset(data, "train", vocab, splits, image_size=cfg["image_size"])
+            self.train_ds = CaptionDataset(data, "train", vocab, splits, image_size=cfg["image_size"], hflip=cfg["hflip"])
         elif cfg["encoder"] == "frozen":
             self.encoder = None
             self.store = FeatureStore(self.data / "features", in_memory=cfg["features_in_memory"])
@@ -341,6 +341,7 @@ def main() -> None:
     config = json.loads(args.config.read_text())
     run_id = args.config.stem  # configs/<id>.json
     if args.smoke or config.get("smoke"):
+        time.sleep(float(config.get("smoke_seconds", 0)))   # lets tests simulate a longer run
         smoke(args, config, run_id)
         return
     if args.data is None or args.out is None:
