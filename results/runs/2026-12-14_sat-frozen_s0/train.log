@@ -1,0 +1,35 @@
+run 2026-12-14_sat-frozen_s0 | commit 5113a2e | gpu NVIDIA L4 | seed 0
+vocab 2541 | train captions 30000 | truncated 7
+epoch 1 | loss 4.874 | val BLEU-4 0.1319 (best 0.1319 @ 1) | 70s
+epoch 2 | loss 4.027 | val BLEU-4 0.1555 (best 0.1555 @ 2) | 134s
+epoch 3 | loss 3.709 | val BLEU-4 0.1815 (best 0.1815 @ 3) | 199s
+epoch 4 | loss 3.490 | val BLEU-4 0.1888 (best 0.1888 @ 4) | 258s
+epoch 5 | loss 3.315 | val BLEU-4 0.2002 (best 0.2002 @ 5) | 311s
+epoch 6 | loss 3.166 | val BLEU-4 0.1931 (best 0.2002 @ 5) | 361s
+epoch 7 | loss 3.033 | val BLEU-4 0.1965 (best 0.2002 @ 5) | 410s
+epoch 8 | loss 2.916 | val BLEU-4 0.2002 (best 0.2002 @ 5) | 459s
+epoch 9 | loss 2.784 | val BLEU-4 0.1940 (best 0.2002 @ 5) | 507s
+epoch 10 | loss 2.689 | val BLEU-4 0.1879 (best 0.2002 @ 5) | 556s
+epoch 11 | loss 2.604 | val BLEU-4 0.1829 (best 0.2002 @ 5) | 604s
+epoch 12 | loss 2.504 | val BLEU-4 0.1961 (best 0.2002 @ 5) | 652s
+epoch 13 | loss 2.434 | val BLEU-4 0.1823 (best 0.2002 @ 5) | 700s
+early stop: no improvement for 8 epochs
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/root/captioning/src/train.py", line 356, in <module>
+    main()
+  File "/root/captioning/src/train.py", line 352, in main
+    train({**DEFAULTS, **config}, run_id, args.data, args.out, args.max_steps)
+  File "/root/captioning/src/train.py", line 305, in train
+    save_attention_examples(out / "attention", data, attn_all["test"][1], cfg["n_attention"])
+  File "/root/captioning/src/train.py", line 328, in save_attention_examples
+    save_attention_figure(Path(data) / "flickr8k" / "Images" / name, words, alphas,
+  File "/root/captioning/src/visualize.py", line 14, in save_attention_figure
+    import matplotlib
+ModuleNotFoundError: No module named 'matplotlib'
+run 2026-12-14_sat-frozen_s0 | commit a60f5f0 | gpu NVIDIA L4 | seed 0
+vocab 2541 | train captions 30000 | truncated 7
+resumed from last.pt: epoch 13, best val BLEU-4 0.2002
+training had already finished (early stop / max epochs): final evaluation only
+test: CIDEr 0.600, BLEU-4 0.237 (beam 3) | 35s
