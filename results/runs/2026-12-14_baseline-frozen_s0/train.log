@@ -1,0 +1,18 @@
+run 2026-12-14_baseline-frozen_s0 | commit 5113a2e | gpu NVIDIA L4 | seed 0
+vocab 2541 | train captions 30000 | truncated 7
+epoch 1 | loss 4.080 | val BLEU-4 0.1112 (best 0.1112 @ 1) | 19s
+epoch 2 | loss 3.260 | val BLEU-4 0.1365 (best 0.1365 @ 2) | 34s
+epoch 3 | loss 2.951 | val BLEU-4 0.1480 (best 0.1480 @ 3) | 51s
+epoch 4 | loss 2.756 | val BLEU-4 0.1781 (best 0.1781 @ 4) | 67s
+epoch 5 | loss 2.606 | val BLEU-4 0.1831 (best 0.1831 @ 5) | 83s
+epoch 6 | loss 2.486 | val BLEU-4 0.1874 (best 0.1874 @ 6) | 99s
+epoch 7 | loss 2.379 | val BLEU-4 0.1791 (best 0.1874 @ 6) | 115s
+epoch 8 | loss 2.288 | val BLEU-4 0.1752 (best 0.1874 @ 6) | 131s
+epoch 9 | loss 2.202 | val BLEU-4 0.1858 (best 0.1874 @ 6) | 147s
+epoch 10 | loss 2.104 | val BLEU-4 0.1793 (best 0.1874 @ 6) | 163s
+epoch 11 | loss 2.038 | val BLEU-4 0.1789 (best 0.1874 @ 6) | 179s
+epoch 12 | loss 1.977 | val BLEU-4 0.1806 (best 0.1874 @ 6) | 196s
+epoch 13 | loss 1.905 | val BLEU-4 0.1718 (best 0.1874 @ 6) | 211s
+epoch 14 | loss 1.852 | val BLEU-4 0.1659 (best 0.1874 @ 6) | 228s
+early stop: no improvement for 8 epochs
+test: CIDEr 0.537, BLEU-4 0.225 (beam 3) | 328s
