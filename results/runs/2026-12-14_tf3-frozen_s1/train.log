@@ -1,0 +1,17 @@
+run 2026-12-14_tf3-frozen_s1 | commit 32acbff | gpu NVIDIA L4 | seed 1 | model transformer | encoder frozen
+vocab 2541 | train images 6000 | train captions 30000 | truncated 7 | params 15.1M
+epoch 1 | loss 5.935 | val BLEU-4 0.0777 (best bleu4 0.0777 @ 1) | 28s
+epoch 2 | loss 4.353 | val BLEU-4 0.1463 (best bleu4 0.1463 @ 2) | 54s
+epoch 3 | loss 3.867 | val BLEU-4 0.1601 (best bleu4 0.1601 @ 3) | 81s
+epoch 4 | loss 3.572 | val BLEU-4 0.1870 (best bleu4 0.1870 @ 4) | 106s
+epoch 5 | loss 3.354 | val BLEU-4 0.1922 (best bleu4 0.1922 @ 5) | 132s
+epoch 6 | loss 3.164 | val BLEU-4 0.1897 (best bleu4 0.1922 @ 5) | 167s
+epoch 7 | loss 3.010 | val BLEU-4 0.1851 (best bleu4 0.1922 @ 5) | 201s
+epoch 8 | loss 2.878 | val BLEU-4 0.1891 (best bleu4 0.1922 @ 5) | 235s
+epoch 9 | loss 2.768 | val BLEU-4 0.1827 (best bleu4 0.1922 @ 5) | 267s
+epoch 10 | loss 2.666 | val BLEU-4 0.1727 (best bleu4 0.1922 @ 5) | 304s
+epoch 11 | loss 2.574 | val BLEU-4 0.1627 (best bleu4 0.1922 @ 5) | 339s
+epoch 12 | loss 2.490 | val BLEU-4 0.1607 (best bleu4 0.1922 @ 5) | 374s
+epoch 13 | loss 2.415 | val BLEU-4 0.1672 (best bleu4 0.1922 @ 5) | 410s
+early stop: no improvement for 8 epochs
+test: CIDEr 0.576, BLEU-4 0.223 (beam 3) | 561s
