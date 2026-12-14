@@ -18,6 +18,7 @@ Transformer decoder), trained on Flickr8k and compared against a no-attention ba
 | `sat-ft` | Show, Attend and Tell (Model A) | ResNet-101, layer4 fine-tuned | 0 | 0.6365 | 0.2495 | seed 0 only, CIs pending |
 | `tf3-frozen` | Transformer (Model B) | ResNet-101, frozen | 0, 1 | 0.5706 ± 0.0071 | 0.2209 ± 0.0033 | mean ± sd over 2 seeds; CIs pending |
 | `tf3-ft` | Transformer (Model B) | ResNet-101, layer4 fine-tuned | 0 | 0.6304 | 0.2354 | seed 0 only, CIs pending |
+| `hp-tf3-t0` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5599 | 0.2188 | seed 0 only, CIs pending |
 | `hp-tf3-t1` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.4605 | 0.1913 | seed 0 only, CIs pending |
 | `hp-tf3-t2` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5736 | 0.2241 | seed 0 only, CIs pending |
 | `hp-tf3-t4` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.6039 | 0.2319 | seed 0 only, CIs pending |
@@ -46,6 +47,7 @@ Test split of Flickr8k (Karpathy split, 1,000 images), beam search k = 3, all 5 
 | [`2026-12-14_tf3-frozen_s0`](results/runs/2026-12-14_tf3-frozen_s0/) | 0.6286 | 0.4513 | 0.3160 | 0.2186 | 0.2133 | 0.4741 | 0.5655 | 12.5 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_tf3-frozen_s1`](results/runs/2026-12-14_tf3-frozen_s1/) | 0.6348 | 0.4570 | 0.3215 | 0.2233 | 0.2119 | 0.4765 | 0.5756 | 9.4 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_tf3-ft_s0`](results/runs/2026-12-14_tf3-ft_s0/) | 0.6580 | 0.4787 | 0.3391 | 0.2354 | 0.2212 | 0.4854 | 0.6304 | 22.3 | NVIDIA L4 | `32acbff` |
+| [`2026-12-14_hp-tf3-t0_s0`](results/runs/2026-12-14_hp-tf3-t0_s0/) | 0.6249 | 0.4490 | 0.3146 | 0.2188 | 0.2115 | 0.4677 | 0.5599 | 5.6 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_hp-tf3-t1_s0`](results/runs/2026-12-14_hp-tf3-t1_s0/) | 0.6056 | 0.4195 | 0.2837 | 0.1913 | 0.1927 | 0.4443 | 0.4605 | 6.3 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_hp-tf3-t2_s0`](results/runs/2026-12-14_hp-tf3-t2_s0/) | 0.6309 | 0.4531 | 0.3212 | 0.2241 | 0.2101 | 0.4691 | 0.5736 | 6.5 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_hp-tf3-t4_s0`](results/runs/2026-12-14_hp-tf3-t4_s0/) | 0.6483 | 0.4706 | 0.3338 | 0.2319 | 0.2159 | 0.4794 | 0.6039 | 6.4 | NVIDIA L4 | `32acbff` |
