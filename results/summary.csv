@@ -14,3 +14,4 @@ run_id,model,encoder,seed,smoke,commit,gpu,minutes,bleu1,bleu2,bleu3,bleu4,meteo
 2026-12-14_hp-tf3-t7_s0,transformer,frozen,0,False,32acbff,NVIDIA L4,7.0,0.6405,0.4607,0.3256,0.2266,0.2156,0.4762,0.59,train,
 2026-12-14_sat-ft-aug_s0,sat,finetune,0,False,32acbff,NVIDIA L4,23.2,0.6634,0.4896,0.3526,0.2487,0.224,0.4958,0.6381,train,
 2026-12-14_tf2-small-distill_s0,transformer,frozen,0,False,32acbff,NVIDIA L4,10.2,0.6433,0.463,0.3289,0.2302,0.2125,0.4756,0.5825,train,
+2026-12-14_tf3-ft_s0,transformer,finetune,0,False,32acbff,NVIDIA L4,22.3,0.658,0.4787,0.3391,0.2354,0.2212,0.4854,0.6304,train,

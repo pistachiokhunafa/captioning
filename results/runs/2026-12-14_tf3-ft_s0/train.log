@@ -1,0 +1,9 @@
+run 2026-12-14_tf3-ft_s0 | commit 32acbff | gpu NVIDIA L4 | seed 0 | model transformer | encoder finetune
+vocab 2541 | train images 6000 | train captions 30000 | truncated 7 | params 15.1M
+initialised from /root/captioning/outputs/2026-12-14_tf3-frozen_s0/best.pt (decoder)
+epoch 1 | loss 3.206 | val BLEU-4 0.1963 (best bleu4 0.1963 @ 1) | 256s
+epoch 2 | loss 3.048 | val BLEU-4 0.1989 (best bleu4 0.1989 @ 2) | 423s
+epoch 3 | loss 2.818 | val BLEU-4 0.1931 (best bleu4 0.1989 @ 2) | 584s
+epoch 4 | loss 2.612 | val BLEU-4 0.1978 (best bleu4 0.1989 @ 2) | 790s
+epoch 5 | loss 2.484 | val BLEU-4 0.1983 (best bleu4 0.1989 @ 2) | 1013s
+test: CIDEr 0.630, BLEU-4 0.235 (beam 3) | 1338s
