@@ -59,3 +59,8 @@ def test_tiny_training_run_writes_all_outputs_and_resumes(tmp_path, model):
     m2 = train({**cfg, "epochs": 2}, "2026-12-14_tiny_s0", SMALL, out, max_steps=6)
     assert m2["epochs_run"] == 2
     assert (out / "train_log.csv").read_text().count("\n") == 3      # header + 2 epochs
+    # resuming a run whose training already finished must only redo the final evaluation
+    (out / "metrics.json").unlink()
+    m3 = train({**cfg, "epochs": 2}, "2026-12-14_tiny_s0", SMALL, out, max_steps=6)
+    assert m3["status"] == "finished" and m3["epochs_run"] == 2
+    assert (out / "train_log.csv").read_text().count("\n") == 3      # no extra epoch trained
