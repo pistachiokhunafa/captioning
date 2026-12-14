@@ -16,6 +16,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
+import numpy as np
 import torch
 from torch.utils.data import Dataset
 
@@ -151,6 +152,44 @@ class CaptionDataset(Dataset):
         with Image.open(self.images_dir / name) as img:
             image = self.transform(img.convert("RGB"))
         return image, torch.tensor(ids, dtype=torch.long), name
+
+
+class FeatureStore:
+    """Cached encoder features from src.features: <data>/features/{features.npy, index.json}.
+
+    in_memory=True reads the whole array into RAM (fast training); False memory-maps it.
+    get(name) -> float16 tensor (196, 2048).
+    """
+
+    def __init__(self, features_dir: Path, in_memory: bool = True):
+        import numpy as np
+        features_dir = Path(features_dir)
+        self.index = json.loads((features_dir / "index.json").read_text())
+        self.array = np.load(features_dir / "features.npy", mmap_mode=None if in_memory else "r")
+
+    def get(self, name: str) -> torch.Tensor:
+        return torch.from_numpy(np.ascontiguousarray(self.array[self.index[name]]))
+
+
+class FeatureCaptionDataset(Dataset):
+    """Like CaptionDataset but returns cached features instead of images: (feats (196,2048) fp16, ids, name)."""
+
+    def __init__(self, store: FeatureStore, splits: dict[str, dict[str, list[str]]], split: str, vocab: Vocab):
+        self.store = store
+        self.items: list[tuple[str, list[int]]] = []
+        self.truncated = 0
+        for name in sorted(splits[split]):
+            for caption in splits[split][name]:
+                ids, cut = vocab.encode(clean_caption(caption))
+                self.items.append((name, ids))
+                self.truncated += cut
+
+    def __len__(self) -> int:
+        return len(self.items)
+
+    def __getitem__(self, i: int):
+        name, ids = self.items[i]
+        return self.store.get(name), torch.tensor(ids, dtype=torch.long), name
 
 
 def collate(batch):
