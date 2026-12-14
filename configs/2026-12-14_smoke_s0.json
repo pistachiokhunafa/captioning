@@ -1,0 +1,7 @@
+{
+  "model": "smoke",
+  "encoder": "none",
+  "seed": 0,
+  "smoke": true,
+  "est_gpu_min": 5
+}

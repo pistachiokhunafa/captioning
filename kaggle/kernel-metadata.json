@@ -1,13 +1,13 @@
 {
-  "id": "vishalkumar5459/notebook92f2f0ce6d",
-  "title": "notebook92f2f0ce6d",
+  "id": "KAGGLE_USERNAME/KERNEL_SLUG",
+  "title": "KERNEL_SLUG",
   "code_file": "run.py",
   "language": "python",
   "kernel_type": "script",
   "is_private": true,
   "enable_gpu": true,
   "enable_internet": true,
-  "dataset_sources": [],
+  "dataset_sources": ["adityajn105/flickr8k"],
   "competition_sources": [],
   "kernel_sources": []
 }

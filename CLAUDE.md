@@ -28,7 +28,7 @@ Image captioning portfolio project. Both models are written from scratch in PyTo
 - After every finished run:
   1. Copy the outputs from Kaggle to the SSD (`results/runs/<id>/`).
   2. Update `results/summary.csv`.
-  3. Run `pytest`, then commit with the main metric in the message (e.g. `run 2026-12-15_sat-frozen_s0: BLEU-4 0.213`).
+  3. Run `pytest`, then commit with the main metric in the message (format: `run <id>: CIDEr x, BLEU-4 y`; CIDEr is the main metric).
   4. Push.
 
 ## Safety
