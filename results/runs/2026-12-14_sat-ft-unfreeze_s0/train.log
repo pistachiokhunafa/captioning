@@ -1,0 +1,10 @@
+run 2026-12-14_sat-ft-unfreeze_s0 | commit 32acbff | gpu NVIDIA L4 | seed 0 | model sat | encoder finetune
+vocab 2541 | train images 6000 | train captions 30000 | truncated 7 | params 13.4M
+initialised from /root/captioning/deps/2026-12-14_sat-frozen_s0/best.pt (decoder)
+epoch 1 | loss 3.252 | val BLEU-4 0.2045 (best bleu4 0.2045 @ 1) | 234s
+epoch 2 | loss 3.082 | val BLEU-4 0.2054 (best bleu4 0.2054 @ 2) | 417s
+epoch 3: unfroze layer3 (26.1M params)
+epoch 3 | loss 3.010 | val BLEU-4 0.2085 (best bleu4 0.2085 @ 3) | 659s
+epoch 4 | loss 2.889 | val BLEU-4 0.2095 (best bleu4 0.2095 @ 4) | 898s
+epoch 5 | loss 2.781 | val BLEU-4 0.2061 (best bleu4 0.2095 @ 4) | 1135s
+test: CIDEr 0.635, BLEU-4 0.240 (beam 3) | 1324s
