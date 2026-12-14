@@ -250,7 +250,7 @@ Reference: *a lady and a man with no shirt sit on a dock*
 - **Small dataset, single seed so far.** Flickr8k has 6,000 training images; current differences are
   single-seed observations without confidence intervals.
 - **Metrics.** BLEU and CIDEr reward n-gram overlap with 5 references; a correct caption worded differently
-  scores low, and they do not measure factual correctness (e.g. the first attention example below says
+  scores low, and they do not measure factual correctness (e.g. the first attention example above says
   "a man" where the references say "a blond woman").
 - **Pretrained encoder.** ImageNet features carry ImageNet's biases; only `layer4` is ever fine-tuned.
 - **No flip augmentation.** Turned off for comparability (frozen runs use cached features) and because flips
