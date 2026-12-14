@@ -26,7 +26,7 @@ DEFAULTS = {
     "dropout": 0.5, "lambda_att": 1.0, "att_reg_reduce": "sum", "use_beta": True, "deep_output": False,
     "grad_clip": 5.0, "patience": 8, "lr_patience": 8, "lr_decay": 0.8,
     "precision": "bf16", "image_size": 256, "workers": 8, "features_in_memory": True,
-    "init_from": None, "val_batch_size": 256, "n_samples": 20, "n_attention": 5,
+    "init_from": None, "val_batch_size": 256, "beam_size": 3, "length_penalty": 0.7, "n_samples": 20, "n_attention": 5,
 }
 
 
@@ -158,6 +158,25 @@ def generate(model, inputs: Inputs, names: list[str], vocab, batch_size: int, de
     return hyps, attn
 
 
+@torch.no_grad()
+def generate_beam(model, inputs: Inputs, names: list[str], vocab, cfg: dict, device):
+    """Beam-search captions (k = cfg["beam_size"]) for names -> same format as generate()."""
+    from src.decode import beam_search
+    from src.utils import autocast
+    model.eval()
+    hyps, attn = {}, {}
+    for i in range(0, len(names), cfg["val_batch_size"]):
+        chunk = names[i:i + cfg["val_batch_size"]]
+        with autocast(device, cfg["precision"]):
+            feats = inputs.eval_features(chunk)
+            for j, name in enumerate(chunk):
+                ids, alphas = beam_search(model, feats[j], k=cfg["beam_size"], length_penalty=cfg["length_penalty"])
+                tokens = [vocab.itos[t] for t in ids]
+                hyps[name] = [" ".join(tokens)]
+                attn[name] = (tokens, alphas)
+    return hyps, attn
+
+
 def train(cfg: dict, run_id: str, data: Path, out: Path, max_steps: int | None = None) -> dict:
     from src.data import build_vocab, collate, load_flickr8k, references
     from src.evaluate import bleu4, compute_metrics
@@ -278,7 +297,7 @@ def train(cfg: dict, run_id: str, data: Path, out: Path, max_steps: int | None =
     attn_all = {}
     for split in ("val", "test"):
         names = sorted(splits[split])
-        hyps, attn = generate(model, inputs, names, vocab, cfg["val_batch_size"], device)
+        hyps, attn = generate_beam(model, inputs, names, vocab, cfg, device)
         results[split] = compute_metrics(references(splits, split), hyps)
         attn_all[split] = (hyps, attn)
     write_samples(out / "samples.md", attn_all["test"][0], references(splits, "test"), cfg["n_samples"])
@@ -289,8 +308,8 @@ def train(cfg: dict, run_id: str, data: Path, out: Path, max_steps: int | None =
         from src.models.sat import attention_entropy
         test["attention_entropy"] = attention_entropy([a for _, a in attn_all["test"][1].values()])
     metrics = progress("finished", epoch, {**{k: test[k] for k in ("bleu1", "bleu2", "bleu3", "bleu4", "meteor", "rouge_l", "cider")},
-                                          "decode": "greedy", "test": test, "val": results["val"]})
-    print(f"test: CIDEr {test['cider']:.3f}, BLEU-4 {test['bleu4']:.3f} (greedy) | {timer.seconds():.0f}s", flush=True)
+                                          "decode": f"beam{cfg['beam_size']}", "test": test, "val": results["val"]})
+    print(f"test: CIDEr {test['cider']:.3f}, BLEU-4 {test['bleu4']:.3f} (beam {cfg['beam_size']}) | {timer.seconds():.0f}s", flush=True)
     return metrics
 
 
