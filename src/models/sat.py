@@ -28,22 +28,43 @@ class SoftAttention(nn.Module):
         if feats_proj is None:
             feats_proj = self.W_a(feats)
         e = self.w(torch.tanh(feats_proj + self.W_h(h).unsqueeze(1))).squeeze(-1)   # (B,N)
-        alpha = torch.softmax(e.float(), dim=1).to(feats.dtype)                      # softmax in fp32
+        e = e.float() if e.dtype in (torch.float16, torch.bfloat16) else e          # softmax in >= fp32
+        alpha = torch.softmax(e, dim=1).to(feats.dtype)
         z = (alpha.unsqueeze(-1) * feats).sum(dim=1)                                # (B,D)
         return z, alpha
 
 
+def make_embedding(vocab_size: int, emb_dim: int, pretrained: torch.Tensor | None = None,
+                   trainable: bool = True) -> nn.Module:
+    """Learned embedding, or pretrained vectors (e.g. GloVe-300, frozen or fine-tuned) + Linear to emb_dim."""
+    if pretrained is None:
+        return nn.Embedding(vocab_size, emb_dim, padding_idx=PAD)
+    if pretrained.shape[0] != vocab_size:
+        raise ValueError(f"pretrained embedding has {pretrained.shape[0]} rows, vocabulary has {vocab_size}")
+    emb = nn.Embedding.from_pretrained(pretrained.float(), freeze=not trainable, padding_idx=PAD)
+    return nn.Sequential(emb, nn.Linear(pretrained.shape[1], emb_dim))
+
+
 class ShowAttendTell(nn.Module):
+    """rnn_cell: "lstm" (default) or "gru" (TECHNIQUES #34). pretrained_emb: e.g. GloVe matrix (#31)."""
+    uses_att_reg = True
+
     def __init__(self, vocab_size: int, feat_dim: int = 2048, emb_dim: int = 512, hid_dim: int = 512,
-                 att_dim: int = 512, dropout: float = 0.5, use_beta: bool = True, deep_output: bool = False):
+                 att_dim: int = 512, dropout: float = 0.5, use_beta: bool = True, deep_output: bool = False,
+                 rnn_cell: str = "lstm", pretrained_emb: torch.Tensor | None = None, emb_trainable: bool = True):
         super().__init__()
-        self.vocab_size, self.use_beta, self.deep_output = vocab_size, use_beta, deep_output
-        self.embed = nn.Embedding(vocab_size, emb_dim, padding_idx=PAD)
+        self.vocab_size, self.use_beta, self.deep_output, self.rnn_cell = vocab_size, use_beta, deep_output, rnn_cell
+        self.embed = make_embedding(vocab_size, emb_dim, pretrained_emb, emb_trainable)
         self.attention = SoftAttention(feat_dim, hid_dim, att_dim)
         self.init_h = nn.Linear(feat_dim, hid_dim)
         self.init_c = nn.Linear(feat_dim, hid_dim)
         self.f_beta = nn.Linear(hid_dim, feat_dim)
-        self.lstm = nn.LSTMCell(emb_dim + feat_dim, hid_dim)
+        if rnn_cell == "lstm":
+            self.lstm = nn.LSTMCell(emb_dim + feat_dim, hid_dim)
+        elif rnn_cell == "gru":
+            self.gru = nn.GRUCell(emb_dim + feat_dim, hid_dim)
+        else:
+            raise ValueError("rnn_cell must be 'lstm' or 'gru'")
         self.dropout = nn.Dropout(dropout)
         if deep_output:   # p(y_t) ~ exp(L_o(E y_{t-1} + L_h h_t + L_z z_t))
             self.L_h = nn.Linear(hid_dim, emb_dim)
@@ -64,20 +85,32 @@ class ShowAttendTell(nn.Module):
         z, alpha = self.attention(feats, h, feats_proj)
         if self.use_beta:
             z = torch.sigmoid(self.f_beta(h)) * z
-        h, c = self.lstm(torch.cat([emb, z], dim=1), (h, c))
+        x = torch.cat([emb, z], dim=1)
+        if self.rnn_cell == "lstm":
+            h, c = self.lstm(x, (h, c))
+        else:                                    # GRU has no cell state; c is carried unchanged
+            h = self.gru(x, h)
         if self.deep_output:
             logits = self.out(self.dropout(emb + self.L_h(h) + self.L_z(z)))
         else:
             logits = self.out(self.dropout(h))
         return logits, alpha, (h, c)
 
-    def forward(self, feats: torch.Tensor, captions: torch.Tensor):
-        """Teacher forcing: captions (B,T) incl. <start>/<end> -> logits (B,T-1,V), alphas (B,T-1,N)."""
+    def forward(self, feats: torch.Tensor, captions: torch.Tensor, ss_prob: float = 0.0):
+        """Teacher forcing: captions (B,T) incl. <start>/<end> -> logits (B,T-1,V), alphas (B,T-1,N).
+
+        ss_prob > 0: scheduled sampling (TECHNIQUES #40): at each step after the first, each caption's input
+        word is replaced by the model's own previous prediction with probability ss_prob.
+        """
         state = self.init_state(feats)
         feats_proj = self.attention.W_a(feats)      # same every step: compute once
         logits, alphas = [], []
         for t in range(captions.size(1) - 1):
-            lg, al, state = self.step(captions[:, t], state, feats, feats_proj)
+            words = captions[:, t]
+            if ss_prob > 0 and t > 0:
+                use_pred = torch.rand(words.shape, device=words.device) < ss_prob
+                words = torch.where(use_pred, logits[-1].detach().argmax(-1), words)
+            lg, al, state = self.step(words, state, feats, feats_proj)
             logits.append(lg)
             alphas.append(al)
         return torch.stack(logits, dim=1), torch.stack(alphas, dim=1)

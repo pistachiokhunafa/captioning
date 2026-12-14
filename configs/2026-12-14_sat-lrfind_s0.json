@@ -1,0 +1,8 @@
+{
+  "model": "sat",
+  "encoder": "frozen",
+  "lr_finder": true,
+  "seed": 0,
+  "est_gpu_min": 4,
+  "notes": "CORE: #6 LR range test, Model A"
+}

@@ -1,0 +1,8 @@
+{
+  "model": "transformer",
+  "encoder": "frozen",
+  "train_fraction": 0.25,
+  "seed": 0,
+  "est_gpu_min": 10,
+  "notes": "CORE: A10 25% of training images"
+}

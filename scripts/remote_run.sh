@@ -19,7 +19,7 @@ for CONFIG in "$@"; do
   ID="$("$PY" scripts/runinfo.py run-id "$CONFIG")"
   [ ! -e "results/runs/$ID" ] || { echo "results/runs/$ID already exists." >&2; exit 1; }
   IDS+=("$ID")
-  DEPS+=("$("$PY" -c 'import json,sys; print(json.load(open(sys.argv[1])).get("init_from") or "")' "$CONFIG")")
+  DEPS+=("$("$PY" -c 'import json,sys; c=json.load(open(sys.argv[1])); print(c.get("init_from") or c.get("distill_from") or "")' "$CONFIG")")
 done
 
 require_clean_pushed
@@ -40,8 +40,18 @@ for i in "${!IDS[@]}"; do
     echo "$ID already exists on the node (tmux session or outputs/$ID)." >&2; exit 1
   fi
   if [ -n "$DEP" ] && ! printf '%s\n' "${IDS[@]}" | grep -qx "$DEP" \
-     && ! rssh "test -f $RDIR/outputs/$DEP/EXIT || tmux has-session -t '$DEP' 2>/dev/null"; then
-    echo "$ID depends on $DEP, which is not in this batch, not running and not finished on the node." >&2; exit 1
+     && ! rssh "test -f $RDIR/outputs/$DEP/EXIT || tmux has-session -t '$DEP' 2>/dev/null || test -f $RDIR/deps/$DEP/best.pt"; then
+    # A dependency trained in an earlier session: upload its checkpoint from the T7 instead of waiting for it.
+    if [ -f "checkpoints/$DEP/best.pt" ]; then
+      echo "Uploading checkpoint of $DEP (earlier session) to $RDIR/deps/$DEP/"
+      rssh "mkdir -p $RDIR/deps/$DEP"
+      rsync -a -e "$RSYNC_SSH" "checkpoints/$DEP/best.pt" "$HOST:$RDIR/deps/$DEP/best.pt"
+    else
+      echo "$ID depends on $DEP: not in this batch, not on the node, and no checkpoints/$DEP/best.pt on the T7." >&2; exit 1
+    fi
+  fi
+  if [ -n "$DEP" ] && rssh "test -f $RDIR/deps/$DEP/best.pt" && ! printf '%s\n' "${IDS[@]}" | grep -qx "$DEP"; then
+    DEPS[$i]=""   # satisfied by the uploaded checkpoint: no waiting on the node
   fi
 done
 

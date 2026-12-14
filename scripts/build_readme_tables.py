@@ -23,8 +23,9 @@ ROOT = Path(__file__).resolve().parent.parent
 RUN_ID = re.compile(r"^(\d{4}-\d{2}-\d{2})_(.+)_s(\d+)$")
 MODEL_NAMES = {"sat": "Show, Attend and Tell (Model A)", "baseline": "CNN-LSTM, no attention (baseline)",
                "transformer": "Transformer (Model B)"}
-ENCODER_NAMES = {"frozen": "ResNet-101, frozen", "finetune": "ResNet-101, layer4 fine-tuned"}
-ORDER = ["baseline-frozen", "sat-frozen", "sat-ft", "tf3-frozen", "tf3-ft"]
+ENCODER_NAMES = {"frozen": "ResNet-101, frozen", "finetune": "ResNet-101, layer4 fine-tuned",
+                 "scratch": "ResNet-101, random init, trained"}
+ORDER = ["baseline-frozen", "sat-frozen", "sat-ft", "tf3-frozen", "tf3-ft", "tf3-ft-scst"]
 COURSES = {"1": "1–2", "2": "3", "3": "4", "4": "5", "5": "beyond"}
 N_ATTENTION = 3
 
@@ -67,6 +68,13 @@ def results_block(root: Path) -> str:
         model = MODEL_NAMES.get(g[0]["model"], g[0]["model"])
         encoder = ENCODER_NAMES.get(g[0]["encoder"], g[0]["encoder"])
         out.append(f"| `{name}` | {model} | {encoder} | {seeds} | {cider} | {bleu} | {note} |")
+    human = root / "results" / "human_baseline" / "metrics.json"
+    if human.exists():
+        import json
+        h = json.loads(human.read_text())
+        out.append(f"| Human (reference) | one human caption scored against the other 4 | – | – | {fmt(h['cider'])} | "
+                   f"{fmt(h['bleu4'])} | [{h.get('images', '?')} test images](results/human_baseline/metrics.json); "
+                   "4 references instead of 5 |")
     out.append("| Xu et al. 2015 (reference) | Show, Attend and Tell, soft attention | VGG (Oxford), "
                "as published | – | not reported | 0.195 | published number, see below |")
     out += ["",

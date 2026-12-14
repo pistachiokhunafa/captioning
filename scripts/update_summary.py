@@ -13,7 +13,7 @@ from pathlib import Path
 
 SUMMARY = Path(__file__).resolve().parent.parent / "results" / "summary.csv"
 METRICS = ["bleu1", "bleu2", "bleu3", "bleu4", "meteor", "rouge_l", "cider"]
-COLUMNS = ["run_id", "model", "encoder", "seed", "smoke", "commit", "gpu", "minutes"] + METRICS
+COLUMNS = ["run_id", "model", "encoder", "seed", "smoke", "commit", "gpu", "minutes"] + METRICS + ["kind", "suggested_lr"]
 
 
 def make_row(run_dir: Path) -> dict:
@@ -38,11 +38,15 @@ def make_row(run_dir: Path) -> dict:
     }
     for m in METRICS:
         row[m] = metrics.get(m, "")
+    row["kind"] = metrics.get("kind", "smoke" if row["smoke"] else "train")
+    row["suggested_lr"] = metrics.get("suggested_lr", "")
     return row
 
 
 def headline(row: dict) -> str:
     """Short result for the commit message."""
+    if row.get("kind") == "lr_finder":
+        return f"lr finder, suggested lr {row.get('suggested_lr')}"
     if row["smoke"]:
         return f"smoke ({row['gpu']})"
     return f"CIDEr {row['cider']}, BLEU-4 {row['bleu4']}"

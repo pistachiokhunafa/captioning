@@ -1,0 +1,8 @@
+{
+  "model": "transformer",
+  "encoder": "frozen",
+  "pos_enc": "sinusoidal",
+  "seed": 0,
+  "est_gpu_min": 20,
+  "notes": "CORE: A6 sinusoidal positions"
+}

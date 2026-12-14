@@ -1,0 +1,8 @@
+{
+  "model": "sat",
+  "encoder": "frozen",
+  "use_beta": false,
+  "seed": 0,
+  "est_gpu_min": 12,
+  "notes": "CORE: A2 no gate beta"
+}

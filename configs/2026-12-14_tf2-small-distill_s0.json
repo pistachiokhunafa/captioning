@@ -1,0 +1,12 @@
+{
+  "model": "transformer",
+  "encoder": "frozen",
+  "d_model": 256,
+  "n_layers": 2,
+  "n_heads": 4,
+  "ffn": 1024,
+  "distill_from": "2026-12-14_tf3-frozen_s0",
+  "seed": 0,
+  "est_gpu_min": 15,
+  "notes": "EXTRA-2: #45 distilled 2-layer d=256 student of tf3-frozen_s0"
+}

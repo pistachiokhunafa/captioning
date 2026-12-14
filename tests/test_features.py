@@ -48,7 +48,7 @@ needs_small = pytest.mark.skipif(not (SMALL / "flickr8k" / "Images").exists(),
 
 @needs_small
 def test_cache_features_small(tmp_path, monkeypatch):
-    monkeypatch.setattr(features, "make_encoder", lambda pretrained: SmallEncoder())
+    monkeypatch.setattr(features, "make_encoder", lambda pretrained, name="resnet101": SmallEncoder())
     data = tiny_dataset(tmp_path)
     out = tmp_path / "features"
     meta = cache_features(data, out, batch_size=4, workers=0, pretrained=False, check=3)
@@ -70,3 +70,18 @@ def test_overflowing_features_are_refused(tmp_path):
         cache_features(tiny_dataset(tmp_path, n=2), tmp_path / "f", batch_size=2, workers=0,
                        pretrained=False, check=1)
     assert not (tmp_path / "f" / "features.npy").exists()
+
+
+def test_clip_patch_tokens_shape():
+    pytest.importorskip("transformers")
+    from src.features import ClipPatches
+    enc = ClipPatches(pretrained=False).eval()
+    with torch.no_grad():
+        out = enc(torch.randn(2, 3, 224, 224))
+    assert out.shape == (2, 196, 768)
+
+
+def test_resnet50_shape():
+    from src.models.encoder import Encoder
+    with torch.no_grad():
+        assert Encoder(pretrained=False, arch="resnet50").eval()(torch.randn(1, 3, 256, 256)).shape == (1, 196, 2048)

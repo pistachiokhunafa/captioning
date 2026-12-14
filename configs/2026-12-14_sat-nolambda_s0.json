@@ -1,0 +1,8 @@
+{
+  "model": "sat",
+  "encoder": "frozen",
+  "lambda_att": 0.0,
+  "seed": 0,
+  "est_gpu_min": 12,
+  "notes": "CORE: A1 no attention regulariser"
+}

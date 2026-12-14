@@ -1,0 +1,8 @@
+{
+  "model": "sat",
+  "encoder": "frozen",
+  "optimizer": "rmsprop",
+  "seed": 0,
+  "est_gpu_min": 14,
+  "notes": "CORE: A4 RMSprop (lr as Adam)"
+}
