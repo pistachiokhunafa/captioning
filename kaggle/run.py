@@ -1,53 +1,43 @@
-"""Runs on Kaggle. scripts/launch.sh fills in COMMIT, CONFIG and RUN_ID before pushing.
+"""Runs on Kaggle. scripts/launch_kaggle.sh fills in __COMMIT__, __CONFIG__, __DATA__ and __REPO__.
 
-Clones the private GitHub repo at the exact commit that was launched, then runs src/train.py.
-Needs a Kaggle secret named GITHUB_TOKEN (a fine-grained, read-only token for this repo),
-attached to the notebook named in kaggle/kernel-metadata.json.
+Clones the private GitHub repo at the launched commit, installs requirements and runs src.train.
+Needs the Kaggle secret GH_TOKEN (fine-grained GitHub token, Contents: read-only, repo captioning)
+attached to this notebook. The token is never printed.
 """
-import os
-import shutil
 import subprocess
 import sys
 
 COMMIT = "__COMMIT__"
 CONFIG = "__CONFIG__"
-RUN_ID = "__RUN_ID__"
+DATA = "__DATA__"
+REPO = "__REPO__"
 
-REPO = "pistachiokhunafa/captioning"
 SRC = "/tmp/captioning"  # outside /kaggle/working, so the code is not downloaded as output
-OUT = f"/kaggle/working/{RUN_ID}"
+OUT = "/kaggle/working/output"
 
 
-def sh(cmd, **kw):
-    """Run a command; on failure, exit without echoing the command (it may contain the token)."""
-    result = subprocess.run(cmd, **kw)
-    if result.returncode != 0:
-        sys.exit(f"command failed: {cmd[0]} {cmd[1] if len(cmd) > 1 else ''} (exit {result.returncode})")
+def step(name: str, cmd: list[str], **kw) -> None:
+    """Run one step; on failure exit with the step name only (commands may contain the token)."""
+    print(f"== {name}", flush=True)
+    if subprocess.run(cmd, **kw).returncode != 0:
+        sys.exit(f"step failed: {name}")
 
 
-def main():
+def main() -> None:
     if COMMIT.startswith("__"):
-        sys.exit("run.py must be launched with scripts/launch.sh")
+        sys.exit("run.py must be launched with scripts/launch_kaggle.sh")
 
     from kaggle_secrets import UserSecretsClient
-    token = UserSecretsClient().get_secret("GITHUB_TOKEN")
+    try:
+        token = UserSecretsClient().get_secret("GH_TOKEN")
+    except Exception:
+        sys.exit("Kaggle secret GH_TOKEN not found: add it and attach it to this notebook (Add-ons > Secrets).")
 
-    sh(["git", "clone", "-q", f"https://x-access-token:{token}@github.com/{REPO}.git", SRC],
-       stderr=subprocess.DEVNULL)
-    sh(["git", "-C", SRC, "checkout", "-q", COMMIT])
-
-    os.makedirs(OUT, exist_ok=True)
-    shutil.copy(os.path.join(SRC, CONFIG), os.path.join(OUT, "config.json"))
-
-    # Stream train.py's output to the Kaggle log and to OUT/stdout.txt.
-    cmd = [sys.executable, "src/train.py", "--config", CONFIG, "--run-id", RUN_ID, "--out", OUT]
-    with open(os.path.join(OUT, "stdout.txt"), "w") as log:
-        proc = subprocess.Popen(cmd, cwd=SRC, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        for line in proc.stdout:
-            print(line, end="", flush=True)
-            log.write(line)
-        proc.wait()
-    sys.exit(proc.returncode)
+    step("clone", ["git", "clone", "-q", f"https://x-access-token:{token}@github.com/{REPO}.git", SRC],
+         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    step(f"checkout {COMMIT[:7]}", ["git", "-C", SRC, "checkout", "-q", COMMIT])
+    step("pip install", [sys.executable, "-m", "pip", "install", "-q", "-r", "requirements.txt"], cwd=SRC)
+    step("train", [sys.executable, "-m", "src.train", "--config", CONFIG, "--data", DATA, "--out", OUT], cwd=SRC)
 
 
 if __name__ == "__main__":
