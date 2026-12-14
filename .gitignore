@@ -1,0 +1,12 @@
+.venv/
+data/
+checkpoints/
+*.pt
+*.pth
+*.onnx
+__pycache__/
+.DS_Store
+._*
+kaggle_outputs/
+kaggle.json
+.env
