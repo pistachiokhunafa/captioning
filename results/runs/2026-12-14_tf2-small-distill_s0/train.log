@@ -1,0 +1,25 @@
+run 2026-12-14_tf2-small-distill_s0 | commit 32acbff | gpu NVIDIA L4 | seed 0 | model transformer | encoder frozen
+vocab 2541 | train images 6000 | train captions 30000 | truncated 7 | params 3.3M
+distilling from 2026-12-14_tf3-frozen_s0 (alpha 0.5, T 2.0)
+epoch 1 | loss 4.182 | val BLEU-4 0.0000 (best bleu4 0.0000 @ 1) | 30s
+epoch 2 | loss 2.999 | val BLEU-4 0.0619 (best bleu4 0.0619 @ 2) | 55s
+epoch 3 | loss 2.504 | val BLEU-4 0.1328 (best bleu4 0.1328 @ 3) | 80s
+epoch 4 | loss 2.197 | val BLEU-4 0.1421 (best bleu4 0.1421 @ 4) | 105s
+epoch 5 | loss 2.016 | val BLEU-4 0.1652 (best bleu4 0.1652 @ 5) | 130s
+epoch 6 | loss 1.908 | val BLEU-4 0.1885 (best bleu4 0.1885 @ 6) | 156s
+epoch 7 | loss 1.842 | val BLEU-4 0.1893 (best bleu4 0.1893 @ 7) | 181s
+epoch 8 | loss 1.796 | val BLEU-4 0.1990 (best bleu4 0.1990 @ 8) | 201s
+epoch 9 | loss 1.759 | val BLEU-4 0.1999 (best bleu4 0.1999 @ 9) | 221s
+epoch 10 | loss 1.730 | val BLEU-4 0.1955 (best bleu4 0.1999 @ 9) | 247s
+epoch 11 | loss 1.704 | val BLEU-4 0.2004 (best bleu4 0.2004 @ 11) | 272s
+epoch 12 | loss 1.683 | val BLEU-4 0.2033 (best bleu4 0.2033 @ 12) | 298s
+epoch 13 | loss 1.664 | val BLEU-4 0.1901 (best bleu4 0.2033 @ 12) | 326s
+epoch 14 | loss 1.647 | val BLEU-4 0.1907 (best bleu4 0.2033 @ 12) | 356s
+epoch 15 | loss 1.632 | val BLEU-4 0.2009 (best bleu4 0.2033 @ 12) | 385s
+epoch 16 | loss 1.618 | val BLEU-4 0.1996 (best bleu4 0.2033 @ 12) | 414s
+epoch 17 | loss 1.606 | val BLEU-4 0.1962 (best bleu4 0.2033 @ 12) | 440s
+epoch 18 | loss 1.594 | val BLEU-4 0.1965 (best bleu4 0.2033 @ 12) | 465s
+epoch 19 | loss 1.584 | val BLEU-4 0.1986 (best bleu4 0.2033 @ 12) | 490s
+epoch 20 | loss 1.576 | val BLEU-4 0.1936 (best bleu4 0.2033 @ 12) | 512s
+early stop: no improvement for 8 epochs
+test: CIDEr 0.583, BLEU-4 0.230 (beam 3) | 613s
