@@ -1,0 +1,9 @@
+{
+  "model": "sat",
+  "encoder": "finetune",
+  "seed": 0,
+  "init_from": "2026-12-14_sat-frozen_s0",
+  "epochs": 5,
+  "encoder_lr": 1e-4,
+  "est_gpu_min": 50
+}

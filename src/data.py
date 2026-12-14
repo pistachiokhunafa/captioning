@@ -117,11 +117,11 @@ def references(splits: dict[str, dict[str, list[str]]], split: str) -> dict[str,
     return {name: [" ".join(clean_caption(c)) for c in caps] for name, caps in splits[split].items()}
 
 
-def image_transform(train: bool, size: int = 256):
-    """Resize to size x size, ImageNet normalisation; random horizontal flip for training only."""
+def image_transform(train: bool, size: int = 256, hflip: bool = True):
+    """Resize to size x size, ImageNet normalisation; random horizontal flip for training if hflip."""
     from torchvision import transforms as T
     steps = [T.Resize((size, size))]
-    if train:
+    if train and hflip:
         steps.append(T.RandomHorizontalFlip())
     steps += [T.ToTensor(), T.Normalize(IMAGENET_MEAN, IMAGENET_STD)]
     return T.Compose(steps)
@@ -131,10 +131,11 @@ class CaptionDataset(Dataset):
     """One item per (image, caption) pair: (image tensor (3,H,W), caption ids (L,), filename)."""
 
     def __init__(self, data: Path, split: str, vocab: Vocab,
-                 splits: dict[str, dict[str, list[str]]] | None = None, image_size: int = 256):
+                 splits: dict[str, dict[str, list[str]]] | None = None, image_size: int = 256,
+                 hflip: bool = True):
         self.images_dir = Path(data) / "flickr8k" / "Images"
         splits = splits if splits is not None else load_flickr8k(data)
-        self.transform = image_transform(train=(split == "train"), size=image_size)
+        self.transform = image_transform(train=(split == "train"), size=image_size, hflip=hflip)
         self.items: list[tuple[str, list[int]]] = []
         self.truncated = 0
         for name in sorted(splits[split]):

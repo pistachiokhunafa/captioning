@@ -35,7 +35,7 @@ fetch_one() {
   # 2. Weights -> checkpoints/<id>/ (moved), everything else -> results/runs/<id>/.
   rsync -a --remove-source-files --include '*/' --include '*.pt' --include '*.pth' --exclude '*' \
     --prune-empty-dirs "$DL/" "$CK/"
-  rsync -a --exclude '*.pt' --exclude '*.pth' --exclude 'run.sh' --exclude 'EXIT' "$DL/" "$DEST/"
+  rsync -a --exclude '*.pt' --exclude '*.pth' --exclude 'run.sh' --exclude 'EXIT' --exclude 'STATE' "$DL/" "$DEST/"
 
   # 3. Summary, tests, commit, push.
   local HEADLINE; HEADLINE="$("$PY" scripts/update_summary.py "$DEST" | tail -1)"
@@ -74,7 +74,7 @@ for line in sys.stdin:
     if not line.strip():
         continue
     path, size = line.rstrip("\n").split("\t")
-    if path in ("run.sh", "EXIT"):
+    if path in ("run.sh", "EXIT", "STATE"):
         continue
     is_ckpt = path.endswith((".pt", ".pth"))
     local = os.path.join(ck if is_ckpt else dest, path)

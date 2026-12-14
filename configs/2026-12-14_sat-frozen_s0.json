@@ -1,0 +1,6 @@
+{
+  "model": "sat",
+  "encoder": "frozen",
+  "seed": 0,
+  "est_gpu_min": 40
+}
