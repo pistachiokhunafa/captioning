@@ -54,7 +54,7 @@ sync_code() {
   fi
   rssh "mkdir -p $RDIR/outputs"
   rsync -rlptz --delete -e "$RSYNC_SSH" \
-    --exclude '/outputs/' --exclude '/data/' --exclude '/checkpoints/' --exclude '/kaggle_outputs/' \
+    --exclude '/outputs/' --exclude '/slots/' --exclude '/data/' --exclude '/checkpoints/' --exclude '/kaggle_outputs/' \
     --exclude '/remote_outputs/' --exclude '/configs/env.local.json' --exclude '._*' --exclude '.DS_Store' \
     --exclude '__pycache__/' --exclude '.pytest_cache/' \
     ./ "$HOST:$RDIR/"
