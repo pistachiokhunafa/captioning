@@ -2,7 +2,7 @@
 
 Clones the private GitHub repo at the exact commit that was launched, then runs src/train.py.
 Needs a Kaggle secret named GITHUB_TOKEN (a fine-grained, read-only token for this repo),
-attached to the captioning-run notebook.
+attached to the notebook named in kaggle/kernel-metadata.json.
 """
 import os
 import shutil
