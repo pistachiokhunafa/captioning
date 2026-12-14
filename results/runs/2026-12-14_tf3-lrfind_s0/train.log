@@ -1,0 +1,3 @@
+run 2026-12-14_tf3-lrfind_s0 | commit 32acbff | gpu NVIDIA L4 | seed 0 | model transformer | encoder frozen
+vocab 2541 | train images 6000 | train captions 30000 | truncated 7 | params 15.1M
+lr finder: min smoothed loss at lr 4.56e-03; suggested lr 4.56e-04

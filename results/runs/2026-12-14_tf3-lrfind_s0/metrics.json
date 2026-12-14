@@ -1,0 +1,15 @@
+{
+  "run_id": "2026-12-14_tf3-lrfind_s0",
+  "smoke": false,
+  "kind": "lr_finder",
+  "status": "finished",
+  "commit": "32acbffe80b260f86b8ae897799e089bc67c09b8",
+  "gpu": "NVIDIA L4",
+  "seed": 0,
+  "model": "transformer",
+  "encoder": "frozen",
+  "steps": 291,
+  "lr_at_min_loss": 0.004558929499980976,
+  "suggested_lr": 0.00045589294999809755,
+  "seconds": 27.4
+}
