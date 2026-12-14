@@ -7,7 +7,7 @@
   "is_private": true,
   "enable_gpu": true,
   "enable_internet": true,
-  "dataset_sources": ["adityajn105/flickr8k"],
+  "dataset_sources": ["adityajn105/flickr8k", "shtvkumar/karpathy-splits"],
   "competition_sources": [],
   "kernel_sources": []
 }
