@@ -205,6 +205,7 @@ def train(cfg: dict, run_id: str, data: Path, out: Path, max_steps: int | None =
     opt = torch.optim.Adam(groups)
 
     start_epoch, best, best_epoch, stall, step = 1, -1.0, 0, 0, 0
+    train_done = False
     if (out / "last.pt").exists():                      # resume after a lost node / restart
         ck = load_checkpoint(out / "last.pt", device)
         model.load_state_dict(ck["model"])
@@ -213,6 +214,9 @@ def train(cfg: dict, run_id: str, data: Path, out: Path, max_steps: int | None =
             inputs.encoder.load_state_dict(ck["encoder"])
         start_epoch, best, best_epoch, stall, step = ck["epoch"] + 1, ck["best"], ck["best_epoch"], ck["stall"], ck["step"]
         print(f"resumed from last.pt: epoch {ck['epoch']}, best val BLEU-4 {best:.4f}", flush=True)
+        if stall >= cfg["patience"] or ck["epoch"] >= cfg["epochs"]:
+            train_done = True
+            print("training had already finished (early stop / max epochs): final evaluation only", flush=True)
     elif cfg["init_from"]:
         path = Path(cfg["init_from"])
         if not path.is_file():
@@ -241,7 +245,7 @@ def train(cfg: dict, run_id: str, data: Path, out: Path, max_steps: int | None =
         return m
 
     epoch = start_epoch - 1
-    for epoch in range(start_epoch, cfg["epochs"] + 1):
+    for epoch in (range(0) if train_done else range(start_epoch, cfg["epochs"] + 1)):
         model.train()
         inputs.train_mode(True)
         sums, n = {"loss": 0.0, "ce": 0.0, "att_reg": 0.0}, 0

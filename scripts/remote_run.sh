@@ -31,7 +31,7 @@ COMMIT="$(git rev-parse HEAD)"
 # Preflight on the node: install requirements and run the fast tests there, so a missing package or a
 # node-only problem fails here in seconds instead of after an epoch of paid GPU time.
 echo "Preflight on the node..."
-rssh "set -o pipefail; cd $RDIR && $RVENV/bin/pip install -q -r requirements.txt && $RVENV/bin/python -m pytest -q -x -p no:cacheprovider tests/test_evaluate.py tests/test_decode.py tests/test_data.py 2>&1 | tail -3" \
+rssh "set -o pipefail; cd $RDIR && $RVENV/bin/pip install -q -r requirements.txt && $RVENV/bin/python -m pytest -q -x -p no:cacheprovider tests/test_imports.py tests/test_evaluate.py tests/test_decode.py tests/test_data.py 2>&1 | tail -3" \
   || { echo "Preflight failed on the node: nothing queued." >&2; exit 1; }
 
 for i in "${!IDS[@]}"; do
@@ -39,8 +39,9 @@ for i in "${!IDS[@]}"; do
   if rssh "tmux has-session -t '$ID' 2>/dev/null || test -e $RDIR/outputs/$ID"; then
     echo "$ID already exists on the node (tmux session or outputs/$ID)." >&2; exit 1
   fi
-  if [ -n "$DEP" ] && ! printf '%s\n' "${IDS[@]}" | grep -qx "$DEP" && ! rssh "test -f $RDIR/outputs/$DEP/EXIT"; then
-    echo "$ID depends on $DEP, which is neither in this batch nor finished on the node." >&2; exit 1
+  if [ -n "$DEP" ] && ! printf '%s\n' "${IDS[@]}" | grep -qx "$DEP" \
+     && ! rssh "test -f $RDIR/outputs/$DEP/EXIT || tmux has-session -t '$DEP' 2>/dev/null"; then
+    echo "$ID depends on $DEP, which is not in this batch, not running and not finished on the node." >&2; exit 1
   fi
 done
 

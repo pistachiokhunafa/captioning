@@ -1,5 +1,7 @@
 torch
 torchvision
 numpy
-pytest
+pillow
+matplotlib
 pycocoevalcap
+pytest
