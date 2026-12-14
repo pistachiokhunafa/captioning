@@ -57,7 +57,7 @@ echo \"images: \$(ls flickr8k/Images | wc -l)  captions: \$(( \$(wc -l < flickr8
 
 step "6/7 cached features ($RDATA/features)"
 FEAT_TAR="data/features_resnet101_14x14.tar"
-if rssh "test -d $RDATA/features"; then
+if rssh "test -f $RDATA/features/meta.json"; then
   echo "already present"
 elif [ -f "$FEAT_TAR" ]; then
   echo "uploading $FEAT_TAR from the T7"
@@ -67,7 +67,7 @@ elif rssh "test -f $RDIR/src/features.py"; then
   echo "computing features in tmux session 'features' (log: $RDATA/features.log)"
   rssh "tmux new-session -d -s features 'cd $RDIR && $RVENV/bin/python -m src.features --data $RDATA --out $RDATA/features 2>&1 | tee $RDATA/features.log'"
   while rssh "tmux has-session -t features 2>/dev/null"; do sleep 30; done
-  rssh "test -d $RDATA/features" || { echo "feature caching failed, see $RDATA/features.log" >&2; exit 1; }
+  rssh "test -f $RDATA/features/meta.json" || { echo "feature caching failed, see $RDATA/features.log" >&2; exit 1; }
 else
   echo "skipped: src/features.py not written yet (Phase 2)"
 fi

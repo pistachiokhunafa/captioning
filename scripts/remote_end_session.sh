@@ -49,7 +49,7 @@ done 3<<<"$STATES"
 
 echo "== cached features"
 FEAT_TAR="data/features_resnet101_14x14.tar"
-if rssh "test -d $RDATA/features"; then
+if rssh "test -f $RDATA/features/meta.json"; then
   if [ -f "$FEAT_TAR" ]; then
     echo "tar already on the T7 ($FEAT_TAR)"
   else
