@@ -32,6 +32,7 @@ Transformer decoder), trained on Flickr8k and compared against a no-attention ba
 | `sat-glove-frozen` | Show, Attend and Tell (Model A) | ResNet-101, frozen | 0 | 0.6221 | 0.2420 | seed 0 only, CIs pending |
 | `sat-gru` | Show, Attend and Tell (Model A) | ResNet-101, frozen | 0 | 0.5946 | 0.2305 | seed 0 only, CIs pending |
 | `sat-nobeta` | Show, Attend and Tell (Model A) | ResNet-101, frozen | 0 | 0.6149 | 0.2464 | seed 0 only, CIs pending |
+| `sat-nolambda` | Show, Attend and Tell (Model A) | ResNet-101, frozen | 0 | 0.6127 | 0.2366 | seed 0 only, CIs pending |
 | `sat-rmsprop` | Show, Attend and Tell (Model A) | ResNet-101, frozen | 0 | 0.6110 | 0.2362 | seed 0 only, CIs pending |
 | `sat-scratch` | Show, Attend and Tell (Model A) | ResNet-101, random init, trained | 0 | 0.2637 | 0.1276 | seed 0 only, CIs pending |
 | `sat-sgd` | Show, Attend and Tell (Model A) | ResNet-101, frozen | 0 | 0.5913 | 0.2249 | seed 0 only, CIs pending |
@@ -82,6 +83,7 @@ Test split of Flickr8k (Karpathy split, 1,000 images), beam search k = 3, all 5 
 | [`2026-12-14_sat-glove-frozen_s0`](results/runs/2026-12-14_sat-glove-frozen_s0/) | 0.6526 | 0.4805 | 0.3438 | 0.2420 | 0.2199 | 0.4895 | 0.6221 | 18.8 | NVIDIA L4 | `d4d8ca3` |
 | [`2026-12-14_sat-gru_s0`](results/runs/2026-12-14_sat-gru_s0/) | 0.6417 | 0.4645 | 0.3301 | 0.2305 | 0.2170 | 0.4853 | 0.5946 | 11.9 | NVIDIA L4 | `d4d8ca3` |
 | [`2026-12-14_sat-nobeta_s0`](results/runs/2026-12-14_sat-nobeta_s0/) | 0.6682 | 0.4895 | 0.3501 | 0.2464 | 0.2195 | 0.4895 | 0.6149 | 12.3 | NVIDIA L4 | `d4d8ca3` |
+| [`2026-12-14_sat-nolambda_s0`](results/runs/2026-12-14_sat-nolambda_s0/) | 0.6602 | 0.4812 | 0.3408 | 0.2366 | 0.2154 | 0.4887 | 0.6127 | 13.7 | NVIDIA L4 | `d4d8ca3` |
 | [`2026-12-14_sat-rmsprop_s0`](results/runs/2026-12-14_sat-rmsprop_s0/) | 0.6553 | 0.4766 | 0.3390 | 0.2362 | 0.2180 | 0.4882 | 0.6110 | 12.2 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_sat-scratch_s0`](results/runs/2026-12-14_sat-scratch_s0/) | 0.5103 | 0.3183 | 0.1986 | 0.1276 | 0.1555 | 0.3798 | 0.2637 | 56.4 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_sat-sgd_s0`](results/runs/2026-12-14_sat-sgd_s0/) | 0.6410 | 0.4625 | 0.3246 | 0.2249 | 0.2158 | 0.4830 | 0.5913 | 14.3 | NVIDIA L4 | `32acbff` |
