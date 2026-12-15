@@ -24,6 +24,7 @@ Transformer decoder), trained on Flickr8k and compared against a no-attention ba
 | `hp-tf3-t2` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5736 | 0.2241 | seed 0 only, CIs pending |
 | `hp-tf3-t3` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5613 | 0.2135 | seed 0 only, CIs pending |
 | `hp-tf3-t4` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.6039 | 0.2319 | seed 0 only, CIs pending |
+| `hp-tf3-t5` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.4813 | 0.1881 | seed 0 only, CIs pending |
 | `hp-tf3-t6` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5849 | 0.2272 | seed 0 only, CIs pending |
 | `hp-tf3-t7` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5900 | 0.2266 | seed 0 only, CIs pending |
 | `sat-ft-aug` | Show, Attend and Tell (Model A) | ResNet-101, layer4 fine-tuned | 0 | 0.6381 | 0.2487 | seed 0 only, CIs pending |
@@ -73,6 +74,7 @@ Test split of Flickr8k (Karpathy split, 1,000 images), beam search k = 3, all 5 
 | [`2026-12-14_hp-tf3-t2_s0`](results/runs/2026-12-14_hp-tf3-t2_s0/) | 0.6309 | 0.4531 | 0.3212 | 0.2241 | 0.2101 | 0.4691 | 0.5736 | 6.5 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_hp-tf3-t3_s0`](results/runs/2026-12-14_hp-tf3-t3_s0/) | 0.6254 | 0.4455 | 0.3116 | 0.2135 | 0.2126 | 0.4699 | 0.5613 | 5.5 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_hp-tf3-t4_s0`](results/runs/2026-12-14_hp-tf3-t4_s0/) | 0.6483 | 0.4706 | 0.3338 | 0.2319 | 0.2159 | 0.4794 | 0.6039 | 6.4 | NVIDIA L4 | `32acbff` |
+| [`2026-12-14_hp-tf3-t5_s0`](results/runs/2026-12-14_hp-tf3-t5_s0/) | 0.5895 | 0.4119 | 0.2806 | 0.1881 | 0.1977 | 0.4462 | 0.4813 | 11.3 | NVIDIA L4 | `d4d8ca3` |
 | [`2026-12-14_hp-tf3-t6_s0`](results/runs/2026-12-14_hp-tf3-t6_s0/) | 0.6335 | 0.4556 | 0.3228 | 0.2272 | 0.2135 | 0.4741 | 0.5849 | 5.7 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_hp-tf3-t7_s0`](results/runs/2026-12-14_hp-tf3-t7_s0/) | 0.6405 | 0.4607 | 0.3256 | 0.2266 | 0.2156 | 0.4762 | 0.5900 | 7.0 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_sat-ft-aug_s0`](results/runs/2026-12-14_sat-ft-aug_s0/) | 0.6634 | 0.4896 | 0.3526 | 0.2487 | 0.2240 | 0.4958 | 0.6381 | 23.2 | NVIDIA L4 | `32acbff` |
