@@ -6,6 +6,7 @@
 # Network errors only mean "try again next round". Stops when no run is waiting or running.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+ROOT="$(pwd)"   # re-entered every round: if the T7 is unplugged and remounted, the old cwd is dead
 source scripts/remote_common.sh
 INTERVAL="${1:-120}"
 LOG=remote_outputs/autofetch.log
@@ -18,6 +19,14 @@ mark() { echo "$1" >> "$HANDLED_FILE"; }
 
 log "autofetch started (every ${INTERVAL}s) for $HOST"
 while true; do
+  if ! cd "$ROOT" 2>/dev/null || [ ! -d remote_outputs ]; then
+    echo "$(date '+%F %T') project folder not reachable (T7 disconnected?); retrying"
+    sleep "$INTERVAL"; continue
+  fi
+  # a commit made just before a network drop may be unpushed: push it now
+  if [ -n "$(git log --oneline @{u}.. 2>/dev/null)" ]; then
+    if git push -q </dev/null >>"$LOG" 2>&1; then log "pushed commits left from an earlier round"; fi
+  fi
   STATES="$(rssh "RDIR=$RDIR bash -s" <<'EOF' 2>/dev/null
 for d in "$RDIR"/outputs/*/; do
   [ -d "$d" ] || continue
