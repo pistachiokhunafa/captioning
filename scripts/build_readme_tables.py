@@ -25,7 +25,21 @@ MODEL_NAMES = {"sat": "Show, Attend and Tell (Model A)", "baseline": "CNN-LSTM, 
                "transformer": "Transformer (Model B)"}
 ENCODER_NAMES = {"frozen": "ResNet-101, frozen", "finetune": "ResNet-101, layer4 fine-tuned",
                  "scratch": "ResNet-101, random init, trained"}
-ORDER = ["baseline-frozen", "sat-frozen", "sat-ft", "tf3-frozen", "tf3-ft", "tf3-ft-scst"]
+FEATURE_NAMES = {"features_clip": "CLIP ViT-B/16 patches, frozen", "features_resnet50": "ResNet-50, frozen"}
+ORDER = ["baseline-frozen", "sat-frozen", "sat-ft", "tf3-frozen", "tf3-ft", "tf3-ft-scst-mean", "tf3-clip"]
+# Runs kept for the record but replaced by a corrected run (text only; numbers still come from summary.csv).
+SUPERSEDED = {"tf3-ft-scst": "superseded by `tf3-ft-scst-mean`: greedy-baseline SCST collapsed (see What didn't work)"}
+# Published Flickr8k results, checked against each paper's own table (0-1 scale; papers print x100).
+PUBLISHED = [
+    ("Xu et al. 2015, soft attention", "Table 1", "VGG", "–", "0.195", "BLEU-4 19.5; no CIDEr reported"),
+    ("Xu et al. 2015, hard attention", "Table 1", "VGG", "–", "0.213", "BLEU-4 21.3; no CIDEr reported"),
+    ("Wu et al. 2016, Att-RegionCNN+LSTM", "Table 1", "VGG + predicted attributes", "–", "0.27",
+     "2 decimals as printed; split \"pre-defined\" (not stated as Karpathy); beam 5"),
+    ("Fusion models (arXiv 2010.15251), SAT baseline", "Table 1", "as in paper", "0.551", "0.213",
+     "Karpathy split, mean of 3 runs, beam 5"),
+    ("Fusion models (arXiv 2010.15251), best (simple fusion)", "Table 1", "as in paper", "0.569", "0.228",
+     "Karpathy split, mean of 3 runs, beam 5"),
+]
 COURSES = {"1": "1–2", "2": "3", "3": "4", "4": "5", "5": "beyond"}
 N_ATTENTION = 3
 
@@ -47,6 +61,16 @@ def read_summary(root: Path) -> list[dict]:
     return rows
 
 
+def encoder_label(root: Path, r: dict) -> str:
+    cfg = root / "results" / "runs" / r["run_id"] / "config.json"
+    if cfg.exists():
+        import json
+        feats = json.loads(cfg.read_text()).get("features", "features")
+        if feats in FEATURE_NAMES:
+            return FEATURE_NAMES[feats]
+    return ENCODER_NAMES.get(r["encoder"], r["encoder"])
+
+
 def results_block(root: Path) -> str:
     rows = read_summary(root)
     groups: dict[str, list[dict]] = defaultdict(list)
@@ -66,7 +90,9 @@ def results_block(root: Path) -> str:
             bleu = f"{statistics.mean(bleus):.4f} ± {statistics.stdev(bleus):.4f}"
             note = f"mean ± sd over {len(g)} seeds" + ("" if len(g) >= 3 else "; CIs pending")
         model = MODEL_NAMES.get(g[0]["model"], g[0]["model"])
-        encoder = ENCODER_NAMES.get(g[0]["encoder"], g[0]["encoder"])
+        encoder = encoder_label(root, g[0])
+        if name in SUPERSEDED:
+            note = f"{note}; **{SUPERSEDED[name]}**"
         out.append(f"| `{name}` | {model} | {encoder} | {seeds} | {cider} | {bleu} | {note} |")
     human = root / "results" / "human_baseline" / "metrics.json"
     if human.exists():
@@ -75,13 +101,18 @@ def results_block(root: Path) -> str:
         out.append(f"| Human (reference) | one human caption scored against the other 4 | – | – | {fmt(h['cider'])} | "
                    f"{fmt(h['bleu4'])} | [{h.get('images', '?')} test images](results/human_baseline/metrics.json); "
                    "4 references instead of 5 |")
-    out.append("| Xu et al. 2015 (reference) | Show, Attend and Tell, soft attention | VGG (Oxford), "
-               "as published | – | not reported | 0.195 | published number, see below |")
     out += ["",
-            "Test split of Flickr8k (Karpathy split, 1,000 images), beam search k = 3, all 5 references. "
-            "**The reference row is not like-for-like:** Xu et al. used a VGG encoder and their own training "
-            "setup; ours is ResNet-101 (ImageNet weights) with the settings in Method.",
+            "Test split of Flickr8k (Karpathy split, 1,000 images), beam search k = 3, all 5 references.",
             "",
+            "**Published Flickr8k results** (numbers as printed in each paper's table, divided by 100). "
+            "**They are not like-for-like:** different encoders, training setups, beam sizes and, for Wu et al., possibly "
+            "a different split. Large models pretrained on millions of image-text pairs (e.g. BLIP) score higher "
+            "but are not listed: no peer-reviewed Flickr8k numbers under a comparable protocol were found.",
+            "",
+            "| Published model | Source | Encoder | CIDEr | BLEU-4 | Note |",
+            "|---|---|---|---|---|---|"]
+    out += [f"| {m} | {src} | {enc} | {c} | {b4} | {note} |" for m, src, enc, c, b4, note in PUBLISHED]
+    out += ["",
             "<details><summary>All metrics per run (from <code>results/summary.csv</code>)</summary>",
             "",
             "| Run id | BLEU-1 | BLEU-2 | BLEU-3 | BLEU-4 | METEOR | ROUGE-L | CIDEr | Train min | GPU | Commit |",
@@ -92,6 +123,61 @@ def results_block(root: Path) -> str:
                        f"{fmt(r['bleu3'])} | {fmt(r['bleu4'])} | {fmt(r['meteor'])} | {fmt(r['rouge_l'])} | "
                        f"{fmt(r['cider'])} | {fmt(r['minutes'], 1)} | {r['gpu']} | `{r['commit']}` |")
     out += ["", "</details>"]
+    return "\n".join(out)
+
+
+# (id, change, run name, reference run name). Text only; every number comes from results/summary.csv.
+ABLATIONS = [
+    ("A1", "λ_att = 0 (no doubly stochastic regulariser)", "sat-nolambda", "sat-frozen"),
+    ("A2", "no gate β", "sat-nobeta", "sat-frozen"),
+    ("A3", "random-init encoder, trained from scratch (no transfer)", "sat-scratch", "sat-frozen"),
+    ("A4", "RMSprop instead of Adam", "sat-rmsprop", "sat-frozen"),
+    ("A4b", "SGD + momentum instead of Adam", "sat-sgd", "sat-frozen"),
+    ("A5", "GloVe-300 embeddings, frozen", "sat-glove-frozen", "sat-frozen"),
+    ("A5b", "GloVe-300 embeddings, fine-tuned", "sat-glove-ft", "sat-frozen"),
+    ("–", "GRU instead of LSTM", "sat-gru", "sat-frozen"),
+    ("A15", "scheduled sampling (up to 0.25)", "sat-ss", "sat-frozen"),
+    ("#27", "image augmentation, fine-tuned encoder", "sat-ft-aug", "sat-ft"),
+    ("A11", "gradual unfreezing (+layer3 at epoch 3)", "sat-ft-unfreeze", "sat-ft"),
+    ("A6", "sinusoidal instead of learned positions", "tf3-sinpos", "tf3-frozen"),
+    ("A6b", "no weight tying", "tf3-notie", "tf3-frozen"),
+    ("A7", "post-LN and no warmup", "tf3-postln-nowarmup", "tf3-frozen"),
+    ("A8", "no label smoothing", "tf3-nols", "tf3-frozen"),
+    ("A9", "default PyTorch init", "tf3-definit", "tf3-frozen"),
+    ("A10", "25 % of training images", "tf3-frac25", "tf3-frozen"),
+    ("A10b", "50 % of training images", "tf3-frac50", "tf3-frozen"),
+    ("A12", "ResNet-50 features", "tf3-r50", "tf3-frozen"),
+    ("A12b", "CLIP ViT-B/16 patch features", "tf3-clip", "tf3-frozen"),
+    ("A13", "auxiliary tag-prediction head (weight 0.5)", "tf3-aux", "tf3-frozen"),
+    ("#45", "2-layer d=256 student distilled from tf3-frozen", "tf2-small-distill", "tf3-frozen"),
+    ("#41", "SCST, 5 samples, mean-of-others baseline", "tf3-ft-scst-mean", "tf3-ft"),
+]
+
+
+def ablations_block(root: Path) -> str:
+    groups: dict[str, list[dict]] = defaultdict(list)
+    for r in read_summary(root):
+        groups[r["name"]].append(r)
+
+    def stats(name: str, key: str) -> tuple[float, float | None, int]:
+        xs = [float(r[key]) for r in groups[name]]
+        return statistics.mean(xs), (statistics.stdev(xs) if len(xs) > 1 else None), len(xs)
+
+    out = ["| Id | Change | Run | Reference | CIDEr | Δ CIDEr | BLEU-4 | Δ BLEU-4 | Reference seed sd (CIDEr) |",
+           "|---|---|---|---|---|---|---|---|---|"]
+    for aid, change, run, ref in ABLATIONS:
+        if run not in groups or ref not in groups:
+            out.append(f"| {aid} | {change} | `{run}` | `{ref}` | – | – | – | – | not run yet |")
+            continue
+        c, _, n = stats(run, "cider")
+        b4, _, _ = stats(run, "bleu4")
+        rc, rsd, rn = stats(ref, "cider")
+        rb, _, _ = stats(ref, "bleu4")
+        sd = f"{rsd:.4f} ({rn} seeds)" if rsd is not None else "1 seed"
+        out.append(f"| {aid} | {change} | `{run}` ({n} seed{'s' if n > 1 else ''}) | `{ref}` | {c:.4f} | "
+                   f"{c - rc:+.4f} | {b4:.4f} | {b4 - rb:+.4f} | {sd} |")
+    out += ["", "Δ = run minus the reference's mean over its seeds. Most ablations have 1 seed: a Δ smaller "
+            "than about 2 × the reference's seed sd is within seed noise and is not evidence of an effect."]
     return "\n".join(out)
 
 
@@ -164,6 +250,8 @@ def build(root: Path = ROOT) -> tuple[str, str]:
     """(current README, regenerated README)."""
     readme = (root / "README.md").read_text()
     blocks = {"results": results_block(root), "techniques": techniques_block(root), "attention": attention_block(root)}
+    if "<!-- BEGIN ablations -->" in readme:
+        blocks["ablations"] = ablations_block(root)
     return readme, render(readme, blocks)
 
 
