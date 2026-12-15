@@ -152,7 +152,7 @@ def cache_features(data: Path, out: Path, batch_size: int = 64, workers: int = 8
     weights = {"clip_vitb16": "openai/clip-vit-base-patch16"}.get(encoder_name, "IMAGENET1K_V2")
     meta = {"model": encoder_name, "weights": weights if pretrained else "random",
             "grid": 14, "dtype": "float16", "shape": [len(names), 196, encoder.out_dim],
-            "image_size": image_size, "transform": f"resize {image_size}x{image_size}, ImageNet norm, no flip", "device": str(device), "tf32": False,
+            "image_size": image_size, "transform": f"resize {image_size}x{image_size}, {'CLIP' if encoder_name == 'clip_vitb16' else 'ImageNet'} norm, no flip", "device": str(device), "tf32": False,
             "commit": git_commit(), "seconds": round(time.time() - start, 1), "checked": len(sample),
             "check_max_abs_diff": round(worst, 4), "check_max_rel_diff": round(worst_rel, 5)}
     (out / "meta.json").write_text(json.dumps(meta, indent=2))

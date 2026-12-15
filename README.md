@@ -239,50 +239,50 @@ missing if Java is absent), ROUGE-L and CIDEr, on the cleaned generated caption 
 | # | Technique | Course | Tier | Status | Where in code | Result / evidence |
 |---|---|---|---|---|---|---|
 | 1 | Vectorised forward/backward, batching, masking | 1–2 | CORE | done | `src/data.py` `collate`, `src/models/sat.py` | `tests/test_data.py`, `tests/test_sat.py` |
-| 2 | Manual gradient check of the attention layer vs autograd | 1–2 | CORE | todo (Phase 3 add-on) | `tests/test_gradcheck.py` | – |
-| 3 | Weight initialisation: Xavier for linear/attention, He for ReLU/GELU paths, LSTM orthogonal recurrent weights, forget-gate bias = 1 | 1–2 | CORE | done (flag; S2 runs used default) | `src/utils.py` `init_weights`, `init: default\ | custom` |
-| 4 | Optimisers implemented by PyTorch but compared: SGD+momentum, RMSprop, Adam, AdamW | 1–2 | CORE | done | `src/utils.py` `build_optimizer`, `optimizer` | ablation A4 `sat-rmsprop`, `sat-sgd` |
-| 5 | Learning-rate schedules: step-on-plateau (Model A), linear warmup + cosine (Model B) | 1–2 | CORE | done (plateau measured in S2) | `schedule: plateau\ | warmup_cosine\ |
-| 6 | LR range test (find a good LR before full runs) | 1–2 | CORE | done | `lr_finder: true` in `src/train.py` | `sat-lrfind`, `tf3-lrfind` → `lr_finder.png` |
+| 2 | Manual gradient check of the attention layer vs autograd | 1–2 | CORE | done (float64 `gradcheck` passes) | `tests/test_gradcheck.py` | – |
+| 3 | Weight initialisation: Xavier for linear/attention, He for ReLU/GELU paths, LSTM orthogonal recurrent weights, forget-gate bias = 1 | 1–2 | CORE | **measured** (A9: default init −0.087 CIDEr) | `src/utils.py` `init_weights`, `init: default\ | custom` |
+| 4 | Optimisers implemented by PyTorch but compared: SGD+momentum, RMSprop, Adam, AdamW | 1–2 | CORE | **measured** (A4: RMSprop ≈ Adam, SGD −0.016) | `src/utils.py` `build_optimizer`, `optimizer` | ablation A4 `sat-rmsprop`, `sat-sgd` |
+| 5 | Learning-rate schedules: step-on-plateau (Model A), linear warmup + cosine (Model B) | 1–2 | CORE | **measured** (plateau for A; warmup-cosine for B; A7) | `schedule: plateau\ | warmup_cosine\ |
+| 6 | LR range test (find a good LR before full runs) | 1–2 | CORE | **measured** (suggested LR: SAT 2.2e-3, Transformer 4.6e-4) | `lr_finder: true` in `src/train.py` | `sat-lrfind`, `tf3-lrfind` → `lr_finder.png` |
 | 7 | Mini-batch training, gradient clipping (norm) | 1–2 | CORE | done (grad norm logged) | `grad_clip`; `grad_norm` column | `train_log.csv` |
-| 8 | Regularisation: dropout, weight decay (L2), label smoothing, doubly stochastic attention reg. | 1–2 | CORE | done | `dropout`, `weight_decay`, `label_smoothing`, `lambda_att`, `att_reg_reduce` | ablations A1, A8 |
-| 9 | Normalisation: BatchNorm (in ResNet), LayerNorm (Transformer), pre-LN vs post-LN | 1–2 | CORE | done | `ln_position: pre\ | post` (Model B) |
+| 8 | Regularisation: dropout, weight decay (L2), label smoothing, doubly stochastic attention reg. | 1–2 | CORE | **measured** (A1, A8) | `dropout`, `weight_decay`, `label_smoothing`, `lambda_att`, `att_reg_reduce` | ablations A1, A8 |
+| 9 | Normalisation: BatchNorm (in ResNet), LayerNorm (Transformer), pre-LN vs post-LN | 1–2 | CORE | **measured** (A7) | `ln_position: pre\ | post` (Model B) |
 | 10 | Early stopping on val BLEU-4, best-checkpoint selection | 1–2 | CORE | **measured** (S2: early stops at epochs 13–14) | `patience` | `results/runs/*/train_log.csv` |
 | 11 | Mixed precision (bf16 on L4/L40S, fp16+GradScaler on T4) | 1–2 | CORE | done (throughput logged) | `precision`; `samples_per_s` column | `train_log.csv` |
 | 12 | Reproducibility: seeds, deterministic data order, config+commit saved | 1–2 | CORE | done | `seed`; `config.json`, `metrics.json` | every run folder |
-| 13 | Random hyperparameter search on a log scale (small budget: 8 short trials, Model B LR × dropout) | 1–2 | EXTRA-1 | done (approved; ask before running) | `scripts/hparam_search.py` (8 configs) | `results/hparam_search.csv` |
+| 13 | Random hyperparameter search on a log scale (small budget: 8 short trials, Model B LR × dropout) | 1–2 | EXTRA-1 | **measured** (8 trials; no gain over defaults beyond seed noise) | `scripts/hparam_search.py` (8 configs) | `results/hparam_search.csv` |
 | 14 | Train/dev/test split by image (Karpathy), dev = model selection, test touched once at the end | 3 | CORE | done | `src/data.py` | `tests/test_data.py` |
 | 15 | Single-number metric (CIDEr) + satisficing metrics (BLEU-4, inference ms/image) | 3 | CORE | done (ms/image logged) | `src/evaluate.py`; `ms_per_image_beam` | `metrics.json` |
 | 16 | Baseline first (no-attention CNN-LSTM) and human-level reference (score one reference caption against the other 4 = "human" CIDEr/BLEU) | 3 | CORE | **measured** (human: one reference vs the other 4) | `scripts/human_baseline.py` | `results/human_baseline/metrics.json` |
 | 17 | Bias/variance diagnosis: train vs val loss and metrics; avoidable bias vs variance written up | 3 | CORE | todo (Phase 8) | `make_figures.py` | `bias_variance.png` |
 | 18 | Error analysis on 100 lowest-CIDEr test images, error categories counted | 3 | CORE | todo (Phase 8) | `results/error_analysis.csv` | README |
-| 19 | Learning curve: train on 25 / 50 / 100% of training images (Model B) — "would more data help?" | 3 | CORE | done | `train_fraction` | ablation A10 `tf3-frac25`, `tf3-frac50` |
+| 19 | Learning curve: train on 25 / 50 / 100% of training images (Model B) — "would more data help?" | 3 | CORE | **measured** (A10: −0.16 at 25 %, −0.09 at 50 %) | `train_fraction` | ablation A10 `tf3-frac25`, `tf3-frac50` |
 | 20 | Transfer learning (see section 3) | 3 | CORE | see 22–26 | – | – |
-| 21 | Multi-task learning: auxiliary head predicting which vocabulary words appear in the image (multi-label BCE from the encoder) added to the caption loss | 3 | EXTRA-3 | done (approved; ask before running) | `aux_tags_weight` (`src/models/transformer.py` aux head) | ablation A13 `tf3-aux` |
+| 21 | Multi-task learning: auxiliary head predicting which vocabulary words appear in the image (multi-label BCE from the encoder) added to the caption loss | 3 | EXTRA-3 | **measured** (A13, 1 seed) | `aux_tags_weight` (`src/models/transformer.py` aux head) | ablation A13 `tf3-aux` |
 | 22 | ImageNet-pretrained ResNet-101 encoder, **frozen** (feature extraction) | 4 | CORE | **measured** (`sat-frozen_s0`, `baseline-frozen_s0`) | `encoder: frozen` (= `encoder_trainable: none`) | `summary.csv` |
 | 23 | **Fine-tuning** the last block (layer4) with a 4× smaller LR (discriminative learning rates) | 4 | CORE | **measured** (`sat-ft_s0`: CIDEr 0.637 vs 0.600 frozen) | `encoder: finetune` (= `encoder_trainable: layer4`), `encoder_lr` 1e-4 vs `lr` 4e-4 | `summary.csv` |
-| 24 | **Gradual unfreezing**: layer4 → layer3 over epochs | 4 | EXTRA-2 | done (approved; ask before running) | `unfreeze_schedule`, `Encoder.set_trainable` | ablation A11 `sat-ft-unfreeze` |
-| 25 | **Encoder comparison** (transfer from different pretrained models): ResNet-50 vs ResNet-101 (CNN) vs CLIP ViT-B/16 patch features (vision Transformer) | 4 | CORE (R50, R101) / EXTRA-2 (CLIP) | done: R101 measured; R50 + CLIP built | `src/features.py --encoder resnet101\ | resnet50\ |
-| 26 | **Random-init encoder** (no transfer) trained from scratch, short run — shows why transfer matters | 4 | CORE | done | `encoder: scratch` | ablation A3 `sat-scratch` |
-| 27 | Data augmentation: random resized crop (mild), horizontal flip (note left/right caveat), colour jitter — only when the encoder is trainable | 4 | CORE | done | `augment` (crop 0.8–1, flip, colour jitter; trainable encoders only) | `sat-ft-aug` |
+| 24 | **Gradual unfreezing**: layer4 → layer3 over epochs | 4 | EXTRA-2 | **measured** (A11, within noise) | `unfreeze_schedule`, `Encoder.set_trainable` | ablation A11 `sat-ft-unfreeze` |
+| 25 | **Encoder comparison** (transfer from different pretrained models): ResNet-50 vs ResNet-101 (CNN) vs CLIP ViT-B/16 patch features (vision Transformer) | 4 | CORE (R50, R101) / EXTRA-2 (CLIP) | **measured** (R50 −0.010; CLIP +0.193 CIDEr, 1 seed) | `src/features.py --encoder resnet101\ | resnet50\ |
+| 26 | **Random-init encoder** (no transfer) trained from scratch, short run — shows why transfer matters | 4 | CORE | **measured** (A3: −0.34 CIDEr) | `encoder: scratch` | ablation A3 `sat-scratch` |
+| 27 | Data augmentation: random resized crop (mild), horizontal flip (note left/right caveat), colour jitter — only when the encoder is trainable | 4 | CORE | **measured** (`sat-ft-aug`, within noise) | `augment` (crop 0.8–1, flip, colour jitter; trainable encoders only) | `sat-ft-aug` |
 | 28 | Feature caching (frozen encoder computed once) — engineering for speed | 4 | CORE | **measured** (8000 images in 70 s on an L4; zstd 6.4 GB → 0.8 GB) | `src/features.py` | `features/meta.json` |
 | 29 | Attention maps as visual explanation + Grad-CAM on the encoder for a predicted word (compare where attention vs gradients point) | 4 | CORE (attention) / EXTRA-3 (Grad-CAM) | attention **measured** (5 PNGs per SAT run); Grad-CAM todo | `src/visualize.py` | `results/runs/*/attention/` |
 | 30 | Word embeddings learned from scratch | 5 | CORE | **measured** (all S2 runs) | `embedding: learned` (implicit) | – |
-| 31 | **Transfer learning for text: pretrained GloVe embeddings** (frozen vs fine-tuned) | 5 | CORE | done | `embedding: glove_frozen\ | glove_ft`, `scripts/glove.py` |
+| 31 | **Transfer learning for text: pretrained GloVe embeddings** (frozen vs fine-tuned) | 5 | CORE | **measured** (A5, within noise) | `embedding: glove_frozen\ | glove_ft`, `scripts/glove.py` |
 | 32 | Embedding analysis: nearest neighbours + 2-D t-SNE/PCA of learned vs GloVe embeddings | 5 | CORE | todo (Phase 8) | `make_figures.py` | `embeddings.png` |
 | 33 | LSTM decoder, teacher forcing | 5 | CORE | **measured** | `src/models/sat.py` | S2 |
-| 34 | GRU vs LSTM decoder | 5 | EXTRA-2 | done (approved; ask before running) | `rnn_cell: gru` | ablation A14 `sat-gru` |
-| 35 | Additive (Bahdanau) attention + gating β | 5 | CORE | done (β on); ablation todo | `use_beta` | ablation A2 |
+| 34 | GRU vs LSTM decoder | 5 | EXTRA-2 | **measured** (GRU −0.013, within noise) | `rnn_cell: gru` | ablation A14 `sat-gru` |
+| 35 | Additive (Bahdanau) attention + gating β | 5 | CORE | **measured** (A2, within noise) | `use_beta` | ablation A2 |
 | 36 | Scaled dot-product, multi-head, masked self-attention, cross-attention (own implementation) | 5 | CORE | done | `src/models/attention.py` (matches `F.scaled_dot_product_attention` to 1e-5) | `tests/test_attention.py`, `tests/test_transformer.py` |
-| 37 | Positional encodings: learned vs sinusoidal | 5 | CORE | done | `pos_enc: learned\ | sinusoidal` |
-| 38 | Weight tying (embedding ↔ output) | 5 | CORE | done | `tie_weights` | ablation A6b `tf3-notie` |
+| 37 | Positional encodings: learned vs sinusoidal | 5 | CORE | **measured** (A6) | `pos_enc: learned\ | sinusoidal` |
+| 38 | Weight tying (embedding ↔ output) | 5 | CORE | **measured** (A6b) | `tie_weights` | ablation A6b `tf3-notie` |
 | 39 | Beam search with length normalisation, no-repeat; greedy vs beam | 5 | CORE | done (beam 3 used for all metrics); sweep todo | `beam_size`, `length_penalty` (= `length_alpha`) | decoding sweep |
-| 40 | Scheduled sampling (reduce exposure bias) for Model A | 5 | EXTRA-3 | done (approved; ask before running) | `scheduled_sampling`, `ss_ramp_epochs` | ablation A15 `sat-ss` |
-| 41 | **Self-critical sequence training (SCST)**: REINFORCE fine-tuning on CIDEr with greedy baseline, starting from the best Model B checkpoint | 5 | EXTRA-1 | done (approved; ask before running) | `scst: true` in `src/train.py`; CIDEr-D reward `src/cider.py` (matches pycocoevalcap) | row `tf3-ft-scst` |
+| 40 | Scheduled sampling (reduce exposure bias) for Model A | 5 | EXTRA-3 | **measured** (A15, within noise) | `scheduled_sampling`, `ss_ramp_epochs` | ablation A15 `sat-ss` |
+| 41 | **Self-critical sequence training (SCST)**: REINFORCE fine-tuning on CIDEr with greedy baseline, starting from the best Model B checkpoint | 5 | EXTRA-1 | **measured** (greedy baseline collapsed; 5-sample mean baseline +0.072 CIDEr over its start) | `scst: true` in `src/train.py`; CIDEr-D reward `src/cider.py` (matches pycocoevalcap) | rows `tf3-ft-scst`, `tf3-ft-scst-mean` |
 | 42 | BLEU/METEOR/ROUGE/CIDEr metrics, and their limits (CIDEr vs human judgement discussion) | 5 | CORE | metrics **measured** (METEOR works on the node); discussion todo | `src/evaluate.py` | README |
 | 43 | ONNX export of encoder + decoder step | beyond | CORE | todo (Phase 9) | `scripts/export_onnx.py` | demo |
 | 44 | Post-training **int8 dynamic quantisation**; size + latency + CIDEr before/after | beyond | CORE | todo (Phase 9) | `scripts/export_onnx.py` | README table |
-| 45 | **Knowledge distillation**: small Transformer (2 layers, d=256) trained to match the best model's soft outputs; size/speed vs CIDEr | beyond | EXTRA-2 | done (approved; ask before running) | `distill_from`, `distill_alpha`, `distill_temperature` | row `tf2-small-distill` |
+| 45 | **Knowledge distillation**: small Transformer (2 layers, d=256) trained to match the best model's soft outputs; size/speed vs CIDEr | beyond | EXTRA-2 | **measured** (`tf2-small-distill`) | `distill_from`, `distill_alpha`, `distill_temperature` | row `tf2-small-distill` |
 | 46 | **Ensembling**: average log-probs of the 3 seeds at decode time | beyond | EXTRA-1 | todo (approved; decode only) | `decode.py ensemble` | row "tf3-ft ×3 ensemble" |
 | 47 | Checkpoint averaging (last 3 epochs) | beyond | EXTRA-1 | todo (approved; decode only) | `scripts/avg_ckpt.py` | row |
 | 48 | Browser demo (ONNX Runtime Web) with per-word attention heatmaps | beyond | CORE | todo (Phase 9) | `demo/` | live link |
