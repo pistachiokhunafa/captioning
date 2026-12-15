@@ -1,0 +1,8 @@
+{
+  "model": "transformer",
+  "encoder": "frozen",
+  "features": "features_clip",
+  "seed": 1,
+  "est_gpu_min": 20,
+  "notes": "EXTRA-2: A12 CLIP ViT-B/16 patch features, seed 1 (best model needs 3 seeds)"
+}
