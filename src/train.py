@@ -43,6 +43,9 @@ DEFAULTS = {
     "aux_tags_weight": 0.0,                                                      # #21
     "distill_from": None, "distill_alpha": 0.5, "distill_temperature": 2.0,      # #45
     "scst": False, "scst_batch_images": 50, "select_metric": "bleu4",            # #41
+    # SCST baseline: "greedy" = Rennie et al. 2017 (1 sample vs greedy caption); "mean" = k samples per image,
+    # each compared with the mean reward of the other k-1 (Luo 2020, "a better variant of SCST").
+    "scst_samples": 1, "scst_baseline": "greedy", "scst_eval_init": True,
     "lr_finder": False, "lr_finder_steps": 300, "lr_finder_min": 1e-7, "lr_finder_max": 1.0,  # #6
     "debug_steps_per_epoch": None,   # tests/rehearsals only: cap optimisation steps per epoch
 }
@@ -59,6 +62,8 @@ def resolve_config(config: dict) -> dict:
     unknown = set(config) - set(DEFAULTS) - {"est_gpu_min", "notes"}
     if unknown:
         raise ValueError(f"unknown config keys: {sorted(unknown)}")
+    if config.get("scst_baseline", "greedy") == "mean" and config.get("scst_samples", 1) < 2:
+        raise ValueError("scst_baseline 'mean' needs scst_samples >= 2")
     return {**DEFAULTS, **MODEL_DEFAULTS.get(config.get("model", "sat"), {}), **config}
 
 
@@ -411,7 +416,24 @@ def train(cfg: dict, run_id: str, data: Path, out: Path, max_steps: int | None =
         write_json(out / "metrics.json", m)
         return m
 
+    def validate():
+        hyps, _ = generate(model, inputs, val_names, vocab, cfg["val_batch_size"], device)
+        refs = {k: val_refs[k] for k in hyps}
+        b4 = bleu4(refs, hyps)
+        cid = compute_metrics(refs, hyps, meteor=False)["cider"] if cfg["select_metric"] == "cider" else None
+        return b4, cid
+
     epoch = start_epoch - 1
+    if cfg["scst"] and cfg["scst_eval_init"] and start_epoch == 1 and not train_done:
+        # Score the starting model first, so SCST is measured against it and can never select a worse model.
+        val_b4, val_cider = validate()
+        best, best_epoch = (val_cider if cfg["select_metric"] == "cider" else val_b4), 0
+        save_checkpoint(out / "best.pt", **checkpoint(0))
+        log.write({"epoch": 0, "step": 0, "val_bleu4": round(val_b4, 4),
+                   "val_cider": "" if val_cider is None else round(val_cider, 4),
+                   "lr": opt.param_groups[0]["lr"], "seconds": timer.seconds()})
+        print(f"epoch 0 (before SCST) | val BLEU-4 {val_b4:.4f}" + (f" CIDEr {val_cider:.4f}" if val_cider is not None else ""),
+              flush=True)
     for epoch in (range(0) if train_done else range(start_epoch, cfg["epochs"] + 1)):
         apply_unfreeze(epoch)
         epoch_start = time.time()
@@ -472,10 +494,7 @@ def train(cfg: dict, run_id: str, data: Path, out: Path, max_steps: int | None =
                 if (max_steps and step >= max_steps) or (cfg["debug_steps_per_epoch"] and n >= cfg["debug_steps_per_epoch"]):
                     break
 
-        hyps, _ = generate(model, inputs, val_names, vocab, cfg["val_batch_size"], device)
-        refs = {k: val_refs[k] for k in hyps}
-        val_b4 = bleu4(refs, hyps)
-        val_cider = compute_metrics(refs, hyps, meteor=False)["cider"] if cfg["select_metric"] == "cider" else None
+        val_b4, val_cider = validate()
         current = val_cider if cfg["select_metric"] == "cider" else val_b4
         if current > best:
             best, best_epoch, stall = current, epoch, 0
@@ -539,6 +558,7 @@ def scst_epoch(cfg, model, inputs, splits, vocab, cider_scorer, opt, scheduler, 
     """
     from src.data import END, PAD, START, clean_caption
     from src.decode import greedy, sample
+    import numpy as np
     from src.utils import autocast
     names = sorted(splits["train"])
     random.Random(cfg["seed"] * 1000 + epoch).shuffle(names)
@@ -547,18 +567,26 @@ def scst_epoch(cfg, model, inputs, splits, vocab, cider_scorer, opt, scheduler, 
     n, samples = 0, 0
     for i in range(0, len(names), cfg["scst_batch_images"]):
         chunk = names[i:i + cfg["scst_batch_images"]]
+        k = cfg["scst_samples"]
         model.eval()
         with autocast(device, cfg["precision"]):
             feats = inputs.eval_features(chunk)
+            if k > 1:
+                feats = feats.repeat_interleave(k, dim=0)        # rows: image0 x k, image1 x k, ...
             with torch.no_grad():
                 sampled = sample(model, feats)
-                base, _ = greedy(model, feats)
+                base = greedy(model, feats[::k])[0] if cfg["scst_baseline"] == "greedy" else None
         to_str = lambda seqs: [" ".join(vocab.itos[t] for t in s) for s in seqs]
-        r_s = cider_scorer.batch(to_str(sampled), [refs[c] for c in chunk])
-        r_g = cider_scorer.batch(to_str(base), [refs[c] for c in chunk])
+        img_refs = [refs[c] for c in chunk for _ in range(k)]
+        r_s = cider_scorer.batch(to_str(sampled), img_refs)
+        if cfg["scst_baseline"] == "greedy":
+            r_g = np.repeat(cider_scorer.batch(to_str(base), [refs[c] for c in chunk]), k)
+        else:
+            group = r_s.reshape(len(chunk), k)
+            r_g = ((group.sum(1, keepdims=True) - group) / (k - 1)).reshape(-1)   # mean of the other samples
         adv = torch.tensor(r_s - r_g, device=device, dtype=torch.float32)
         length = max(len(s) for s in sampled) + 2
-        seq = torch.full((len(chunk), length), PAD, dtype=torch.long, device=device)
+        seq = torch.full((len(sampled), length), PAD, dtype=torch.long, device=device)
         for j, s in enumerate(sampled):
             seq[j, : len(s) + 2] = torch.tensor([START] + s + [END], device=device)
         with autocast(device, cfg["precision"]):

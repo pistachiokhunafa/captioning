@@ -64,3 +64,25 @@ def test_tiny_training_run_writes_all_outputs_and_resumes(tmp_path, model):
     m3 = train({**cfg, "epochs": 2}, "2026-12-14_tiny_s0", SMALL, out, max_steps=6)
     assert m3["status"] == "finished" and m3["epochs_run"] == 2
     assert (out / "train_log.csv").read_text().count("\n") == 3      # no extra epoch trained
+
+
+@pytest.mark.skipif(not (SMALL / "features" / "meta.json").exists(),
+                    reason="no cached features for data/flickr8k_small (python -m src.features ...)")
+@pytest.mark.parametrize("baseline,k", [("greedy", 1), ("mean", 3)])
+def test_tiny_scst_scores_the_start_model_first(tmp_path, baseline, k):
+    from src.train import DEFAULTS, train
+    base = {**DEFAULTS, "model": "sat", "epochs": 1, "batch_size": 16, "workers": 0, "val_batch_size": 32}
+    train(base, "2026-12-14_tinyxe_s0", SMALL, tmp_path / "xe", max_steps=3)
+    cfg = {**base, "scst": True, "scst_baseline": baseline, "scst_samples": k, "scst_batch_images": 8,
+           "select_metric": "cider", "lr": 1e-5, "schedule": "constant", "init_from": str(tmp_path / "xe" / "best.pt")}
+    m = train(cfg, "2026-12-14_tinyscst_s0", SMALL, tmp_path / "scst", max_steps=2)
+    assert m["status"] == "finished"
+    rows = (tmp_path / "scst" / "train_log.csv").read_text().splitlines()
+    assert rows[1].startswith("0,") and rows[2].startswith("1,")        # epoch 0 = the starting model
+    assert m["best_epoch"] in (0, 1)
+
+
+def test_mean_baseline_needs_two_samples():
+    from src.train import resolve_config
+    with pytest.raises(ValueError):
+        resolve_config({"model": "transformer", "scst": True, "scst_baseline": "mean", "scst_samples": 1})
