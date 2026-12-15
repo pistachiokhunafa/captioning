@@ -1,0 +1,15 @@
+{
+  "run_id": "2026-12-14_sat-lrfind_s0",
+  "smoke": false,
+  "kind": "lr_finder",
+  "status": "finished",
+  "commit": "d4d8ca3fe9c6733917f4dd3e8af5722c91a08dc3",
+  "gpu": "NVIDIA L4",
+  "seed": 0,
+  "model": "sat",
+  "encoder": "frozen",
+  "steps": 283,
+  "lr_at_min_loss": 0.021766702531534128,
+  "suggested_lr": 0.0021766702531534126,
+  "seconds": 37.7
+}

@@ -1,0 +1,3 @@
+run 2026-12-14_sat-lrfind_s0 | commit d4d8ca3 | gpu NVIDIA L4 | seed 0 | model sat | encoder frozen
+vocab 2541 | train images 6000 | train captions 30000 | truncated 7 | params 13.4M
+lr finder: min smoothed loss at lr 2.18e-02; suggested lr 2.18e-03
