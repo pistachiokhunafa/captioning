@@ -1,0 +1,17 @@
+run 2026-12-14_sat-glove-ft_s0 | commit d4d8ca3 | gpu NVIDIA L4 | seed 0 | model sat | encoder frozen
+vocab 2541 | train images 6000 | train captions 30000 | truncated 7 | params 13.0M
+epoch 1 | loss 4.911 | val BLEU-4 0.1361 (best bleu4 0.1361 @ 1) | 64s
+epoch 2 | loss 4.076 | val BLEU-4 0.1100 (best bleu4 0.1361 @ 1) | 136s
+epoch 3 | loss 3.773 | val BLEU-4 0.1730 (best bleu4 0.1730 @ 3) | 248s
+epoch 4 | loss 3.566 | val BLEU-4 0.1873 (best bleu4 0.1873 @ 4) | 330s
+epoch 5 | loss 3.402 | val BLEU-4 0.1994 (best bleu4 0.1994 @ 5) | 390s
+epoch 6 | loss 3.267 | val BLEU-4 0.1943 (best bleu4 0.1994 @ 5) | 496s
+epoch 7 | loss 3.150 | val BLEU-4 0.1977 (best bleu4 0.1994 @ 5) | 609s
+epoch 8 | loss 3.042 | val BLEU-4 0.1940 (best bleu4 0.1994 @ 5) | 668s
+epoch 9 | loss 2.927 | val BLEU-4 0.1921 (best bleu4 0.1994 @ 5) | 780s
+epoch 10 | loss 2.845 | val BLEU-4 0.1968 (best bleu4 0.1994 @ 5) | 887s
+epoch 11 | loss 2.769 | val BLEU-4 0.1948 (best bleu4 0.1994 @ 5) | 947s
+epoch 12 | loss 2.680 | val BLEU-4 0.1878 (best bleu4 0.1994 @ 5) | 1059s
+epoch 13 | loss 2.620 | val BLEU-4 0.1898 (best bleu4 0.1994 @ 5) | 1160s
+early stop: no improvement for 8 epochs
+test: CIDEr 0.615, BLEU-4 0.242 (beam 3) | 1220s
