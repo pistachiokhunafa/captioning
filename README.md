@@ -15,7 +15,7 @@ Transformer decoder), trained on Flickr8k and compared against a no-attention ba
 |---|---|---|---|---|---|---|
 | `baseline-frozen` | CNN-LSTM, no attention (baseline) | ResNet-101, frozen | 0, 1, 2 | 0.5504 ± 0.0177 | 0.2232 ± 0.0058 | mean ± sd over 3 seeds |
 | `sat-frozen` | Show, Attend and Tell (Model A) | ResNet-101, frozen | 0, 1, 2 | 0.6076 ± 0.0108 | 0.2358 ± 0.0023 | mean ± sd over 3 seeds |
-| `sat-ft` | Show, Attend and Tell (Model A) | ResNet-101, layer4 fine-tuned | 0 | 0.6365 | 0.2495 | seed 0 only, CIs pending |
+| `sat-ft` | Show, Attend and Tell (Model A) | ResNet-101, layer4 fine-tuned | 0, 2 | 0.6441 ± 0.0107 | 0.2500 ± 0.0007 | mean ± sd over 2 seeds; CIs pending |
 | `tf3-frozen` | Transformer (Model B) | ResNet-101, frozen | 0, 1, 2 | 0.5720 ± 0.0056 | 0.2233 ± 0.0047 | mean ± sd over 3 seeds |
 | `tf3-ft` | Transformer (Model B) | ResNet-101, layer4 fine-tuned | 0, 1, 2 | 0.6152 ± 0.0132 | 0.2298 ± 0.0053 | mean ± sd over 3 seeds |
 | `tf3-ft-scst` | Transformer (Model B) | ResNet-101, layer4 fine-tuned | 0 | 0.4858 | 0.1924 | seed 0 only, CIs pending |
@@ -66,6 +66,7 @@ Test split of Flickr8k (Karpathy split, 1,000 images), beam search k = 3, all 5 
 | [`2026-12-14_sat-frozen_s1`](results/runs/2026-12-14_sat-frozen_s1/) | 0.6502 | 0.4764 | 0.3388 | 0.2368 | 0.2199 | 0.4906 | 0.6200 | 15.2 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_sat-frozen_s2`](results/runs/2026-12-14_sat-frozen_s2/) | 0.6449 | 0.4688 | 0.3344 | 0.2332 | 0.2162 | 0.4867 | 0.6028 | 14.1 | NVIDIA L4 | `d4d8ca3` |
 | [`2026-12-14_sat-ft_s0`](results/runs/2026-12-14_sat-ft_s0/) | 0.6636 | 0.4892 | 0.3528 | 0.2495 | 0.2225 | 0.4968 | 0.6365 | 12.4 | NVIDIA L4 | `a60f5f0` |
+| [`2026-12-14_sat-ft_s2`](results/runs/2026-12-14_sat-ft_s2/) | 0.6634 | 0.4896 | 0.3550 | 0.2505 | 0.2256 | 0.4977 | 0.6517 | 26.9 | NVIDIA L4 | `d4d8ca3` |
 | [`2026-12-14_tf3-frozen_s0`](results/runs/2026-12-14_tf3-frozen_s0/) | 0.6286 | 0.4513 | 0.3160 | 0.2186 | 0.2133 | 0.4741 | 0.5655 | 12.5 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_tf3-frozen_s1`](results/runs/2026-12-14_tf3-frozen_s1/) | 0.6348 | 0.4570 | 0.3215 | 0.2233 | 0.2119 | 0.4765 | 0.5756 | 9.4 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_tf3-frozen_s2`](results/runs/2026-12-14_tf3-frozen_s2/) | 0.6374 | 0.4608 | 0.3253 | 0.2280 | 0.2087 | 0.4724 | 0.5748 | 7.9 | NVIDIA L4 | `32acbff` |
@@ -286,25 +287,25 @@ Generated from [TECHNIQUES.md](TECHNIQUES.md) and [docs/techniques_status.md](do
 *Generated.*
 
 <!-- BEGIN attention -->
-From [`2026-12-14_sat-ft_s0`](results/runs/2026-12-14_sat-ft_s0/) (test images, beam search; one panel per generated word, its 14 × 14 attention map upsampled over the image, one colour scale per image).
+From [`2026-12-14_sat-ft_s2`](results/runs/2026-12-14_sat-ft_s2/) (test images, beam search; one panel per generated word, its 14 × 14 attention map upsampled over the image, one colour scale per image).
 
 **1056338697_4f7d7ce270.jpg**  
-Generated: *a man in a blue shirt is standing in front of a crowd*  
+Generated: *a woman in a blue shirt is standing in front of a crowd*  
 Reference: *a blond woman in a blue shirt appears to wait for a ride*
 
-![attention for 1056338697_4f7d7ce270](results/figures/attention_2026-12-14_sat-ft_s0_1056338697_4f7d7ce270.png)
+![attention for 1056338697_4f7d7ce270](results/figures/attention_2026-12-14_sat-ft_s2_1056338697_4f7d7ce270.png)
 
 **106490881_5a2dd9b7bd.jpg**  
-Generated: *a young boy in swim trunks is running on the beach*  
+Generated: *a young boy in shorts and a blue shirt is jumping into the water*  
 Reference: *a boy in his blue swim shorts at the beach*
 
-![attention for 106490881_5a2dd9b7bd](results/figures/attention_2026-12-14_sat-ft_s0_106490881_5a2dd9b7bd.png)
+![attention for 106490881_5a2dd9b7bd](results/figures/attention_2026-12-14_sat-ft_s2_106490881_5a2dd9b7bd.png)
 
 **1082379191_ec1e53f996.jpg**  
-Generated: *a man and woman are sitting on a bench*  
+Generated: *a man and a woman sitting on a bench in front of a lake*  
 Reference: *a lady and a man with no shirt sit on a dock*
 
-![attention for 1082379191_ec1e53f996](results/figures/attention_2026-12-14_sat-ft_s0_1082379191_ec1e53f996.png)
+![attention for 1082379191_ec1e53f996](results/figures/attention_2026-12-14_sat-ft_s2_1082379191_ec1e53f996.png)
 <!-- END attention -->
 
 ## What didn't work
