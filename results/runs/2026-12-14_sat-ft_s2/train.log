@@ -1,0 +1,9 @@
+run 2026-12-14_sat-ft_s2 | commit d4d8ca3 | gpu NVIDIA L4 | seed 2 | model sat | encoder finetune
+vocab 2541 | train images 6000 | train captions 30000 | truncated 7 | params 13.4M
+initialised from /root/captioning/outputs/2026-12-14_sat-frozen_s2/best.pt (decoder)
+epoch 1 | loss 3.019 | val BLEU-4 0.1966 (best bleu4 0.1966 @ 1) | 316s
+epoch 2 | loss 2.878 | val BLEU-4 0.2038 (best bleu4 0.2038 @ 2) | 585s
+epoch 3 | loss 2.760 | val BLEU-4 0.2032 (best bleu4 0.2038 @ 2) | 858s
+epoch 4 | loss 2.657 | val BLEU-4 0.1956 (best bleu4 0.2038 @ 2) | 1124s
+epoch 5 | loss 2.560 | val BLEU-4 0.1915 (best bleu4 0.2038 @ 2) | 1368s
+test: CIDEr 0.652, BLEU-4 0.251 (beam 3) | 1612s
