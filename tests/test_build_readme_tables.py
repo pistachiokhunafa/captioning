@@ -77,3 +77,29 @@ def test_missing_marker_is_an_error(tmp_path):
     (root / "README.md").write_text(README.replace("<!-- END attention -->", ""))
     with pytest.raises(ValueError, match="attention"):
         b.build(root)
+
+
+def test_feature_encoder_label_and_superseded_note(tmp_path):
+    root = make_root(tmp_path, [row("2026-12-14_tf3-clip_s0", "0.7651", "0.2803", model="transformer"),
+                                row("2026-12-14_tf3-ft-scst_s0", "0.4858", "0.1924", model="transformer",
+                                    encoder="finetune")])
+    (root / "results" / "runs" / "2026-12-14_tf3-clip_s0").mkdir()
+    (root / "results" / "runs" / "2026-12-14_tf3-clip_s0" / "config.json").write_text('{"features": "features_clip"}')
+    new = b.build(root)[1]
+    clip = next(l for l in new.splitlines() if l.startswith("| `tf3-clip` |"))
+    assert "CLIP ViT-B/16" in clip and "ResNet-101" not in clip
+    scst = next(l for l in new.splitlines() if l.startswith("| `tf3-ft-scst` |"))
+    assert "superseded by `tf3-ft-scst-mean`" in scst
+    assert "| Fusion models (arXiv 2010.15251), SAT baseline | Table 1 | as in paper | 0.551 | 0.213 |" in new
+
+
+def test_ablation_delta_against_reference_mean(tmp_path):
+    root = make_root(tmp_path, [row("2026-12-14_sat-frozen_s0", "0.60", "0.23"),
+                                row("2026-12-14_sat-frozen_s1", "0.62", "0.25"),
+                                row("2026-12-14_sat-nobeta_s0", "0.65", "0.26")])
+    (root / "README.md").write_text(README + "\n<!-- BEGIN ablations -->\n<!-- END ablations -->\n")
+    new = b.build(root)[1]
+    a2 = next(l for l in new.splitlines() if l.startswith("| A2 |"))
+    assert "| 0.6500 | +0.0400 | 0.2600 | +0.0200 | 0.0141 (2 seeds) |" in a2
+    a1 = next(l for l in new.splitlines() if l.startswith("| A1 |"))
+    assert "not run yet" in a1

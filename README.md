@@ -18,7 +18,8 @@ Transformer decoder), trained on Flickr8k and compared against a no-attention ba
 | `sat-ft` | Show, Attend and Tell (Model A) | ResNet-101, layer4 fine-tuned | 0, 1, 2 | 0.6393 ± 0.0113 | 0.2480 ± 0.0036 | mean ± sd over 3 seeds |
 | `tf3-frozen` | Transformer (Model B) | ResNet-101, frozen | 0, 1, 2 | 0.5720 ± 0.0056 | 0.2233 ± 0.0047 | mean ± sd over 3 seeds |
 | `tf3-ft` | Transformer (Model B) | ResNet-101, layer4 fine-tuned | 0, 1, 2 | 0.6152 ± 0.0132 | 0.2298 ± 0.0053 | mean ± sd over 3 seeds |
-| `tf3-ft-scst` | Transformer (Model B) | ResNet-101, layer4 fine-tuned | 0 | 0.4858 | 0.1924 | seed 0 only, CIs pending |
+| `tf3-ft-scst-mean` | Transformer (Model B) | ResNet-101, layer4 fine-tuned | 0 | 0.7021 | 0.2620 | seed 0 only, CIs pending |
+| `tf3-clip` | Transformer (Model B) | CLIP ViT-B/16 patches, frozen | 0 | 0.7651 | 0.2803 | seed 0 only, CIs pending |
 | `hp-tf3-t0` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5599 | 0.2188 | seed 0 only, CIs pending |
 | `hp-tf3-t1` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.4605 | 0.1913 | seed 0 only, CIs pending |
 | `hp-tf3-t2` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5736 | 0.2241 | seed 0 only, CIs pending |
@@ -40,20 +41,28 @@ Transformer decoder), trained on Flickr8k and compared against a no-attention ba
 | `sat-ss` | Show, Attend and Tell (Model A) | ResNet-101, frozen | 0 | 0.6040 | 0.2401 | seed 0 only, CIs pending |
 | `tf2-small-distill` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5825 | 0.2302 | seed 0 only, CIs pending |
 | `tf3-aux` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5934 | 0.2366 | seed 0 only, CIs pending |
-| `tf3-clip` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.7651 | 0.2803 | seed 0 only, CIs pending |
 | `tf3-definit` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.4846 | 0.1879 | seed 0 only, CIs pending |
 | `tf3-frac25` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.4102 | 0.1632 | seed 0 only, CIs pending |
 | `tf3-frac50` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.4791 | 0.1859 | seed 0 only, CIs pending |
-| `tf3-ft-scst-mean` | Transformer (Model B) | ResNet-101, layer4 fine-tuned | 0 | 0.7021 | 0.2620 | seed 0 only, CIs pending |
+| `tf3-ft-scst` | Transformer (Model B) | ResNet-101, layer4 fine-tuned | 0 | 0.4858 | 0.1924 | seed 0 only, CIs pending; **superseded by `tf3-ft-scst-mean`: greedy-baseline SCST collapsed (see What didn't work)** |
 | `tf3-nols` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5674 | 0.2149 | seed 0 only, CIs pending |
 | `tf3-notie` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5519 | 0.2146 | seed 0 only, CIs pending |
 | `tf3-postln-nowarmup` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5728 | 0.2204 | seed 0 only, CIs pending |
-| `tf3-r50` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5619 | 0.2205 | seed 0 only, CIs pending |
+| `tf3-r50` | Transformer (Model B) | ResNet-50, frozen | 0 | 0.5619 | 0.2205 | seed 0 only, CIs pending |
 | `tf3-sinpos` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5529 | 0.2150 | seed 0 only, CIs pending |
 | Human (reference) | one human caption scored against the other 4 | – | – | 0.8205 | 0.2136 | [1000 test images](results/human_baseline/metrics.json); 4 references instead of 5 |
-| Xu et al. 2015 (reference) | Show, Attend and Tell, soft attention | VGG (Oxford), as published | – | not reported | 0.195 | published number, see below |
 
-Test split of Flickr8k (Karpathy split, 1,000 images), beam search k = 3, all 5 references. **The reference row is not like-for-like:** Xu et al. used a VGG encoder and their own training setup; ours is ResNet-101 (ImageNet weights) with the settings in Method.
+Test split of Flickr8k (Karpathy split, 1,000 images), beam search k = 3, all 5 references.
+
+**Published Flickr8k results** (numbers as printed in each paper's table, divided by 100). **They are not like-for-like:** different encoders, training setups, beam sizes and, for Wu et al., possibly a different split. Large models pretrained on millions of image-text pairs (e.g. BLIP) score higher but are not listed: no peer-reviewed Flickr8k numbers under a comparable protocol were found.
+
+| Published model | Source | Encoder | CIDEr | BLEU-4 | Note |
+|---|---|---|---|---|---|
+| Xu et al. 2015, soft attention | Table 1 | VGG | – | 0.195 | BLEU-4 19.5; no CIDEr reported |
+| Xu et al. 2015, hard attention | Table 1 | VGG | – | 0.213 | BLEU-4 21.3; no CIDEr reported |
+| Wu et al. 2016, Att-RegionCNN+LSTM | Table 1 | VGG + predicted attributes | – | 0.27 | 2 decimals as printed; split "pre-defined" (not stated as Karpathy); beam 5 |
+| Fusion models (arXiv 2010.15251), SAT baseline | Table 1 | as in paper | 0.551 | 0.213 | Karpathy split, mean of 3 runs, beam 5 |
+| Fusion models (arXiv 2010.15251), best (simple fusion) | Table 1 | as in paper | 0.569 | 0.228 | Karpathy split, mean of 3 runs, beam 5 |
 
 <details><summary>All metrics per run (from <code>results/summary.csv</code>)</summary>
 
@@ -74,7 +83,8 @@ Test split of Flickr8k (Karpathy split, 1,000 images), beam search k = 3, all 5 
 | [`2026-12-14_tf3-ft_s0`](results/runs/2026-12-14_tf3-ft_s0/) | 0.6580 | 0.4787 | 0.3391 | 0.2354 | 0.2212 | 0.4854 | 0.6304 | 22.3 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_tf3-ft_s1`](results/runs/2026-12-14_tf3-ft_s1/) | 0.6448 | 0.4654 | 0.3313 | 0.2293 | 0.2191 | 0.4809 | 0.6066 | 17.5 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_tf3-ft_s2`](results/runs/2026-12-14_tf3-ft_s2/) | 0.6400 | 0.4608 | 0.3246 | 0.2248 | 0.2213 | 0.4813 | 0.6087 | 16.7 | NVIDIA L4 | `d4d8ca3` |
-| [`2026-12-14_tf3-ft-scst_s0`](results/runs/2026-12-14_tf3-ft-scst_s0/) | 0.6322 | 0.4336 | 0.2883 | 0.1924 | 0.1919 | 0.4381 | 0.4858 | 103.6 | NVIDIA L4 | `32acbff` |
+| [`2026-12-15_tf3-ft-scst-mean_s0`](results/runs/2026-12-15_tf3-ft-scst-mean_s0/) | 0.6903 | 0.5101 | 0.3693 | 0.2620 | 0.2273 | 0.5024 | 0.7021 | 85.1 | NVIDIA L4 | `d4d8ca3` |
+| [`2026-12-14_tf3-clip_s0`](results/runs/2026-12-14_tf3-clip_s0/) | 0.7093 | 0.5362 | 0.3921 | 0.2803 | 0.2472 | 0.5280 | 0.7651 | 8.1 | NVIDIA L4 | `d4d8ca3` |
 | [`2026-12-14_hp-tf3-t0_s0`](results/runs/2026-12-14_hp-tf3-t0_s0/) | 0.6249 | 0.4490 | 0.3146 | 0.2188 | 0.2115 | 0.4677 | 0.5599 | 5.6 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_hp-tf3-t1_s0`](results/runs/2026-12-14_hp-tf3-t1_s0/) | 0.6056 | 0.4195 | 0.2837 | 0.1913 | 0.1927 | 0.4443 | 0.4605 | 6.3 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_hp-tf3-t2_s0`](results/runs/2026-12-14_hp-tf3-t2_s0/) | 0.6309 | 0.4531 | 0.3212 | 0.2241 | 0.2101 | 0.4691 | 0.5736 | 6.5 | NVIDIA L4 | `32acbff` |
@@ -96,11 +106,10 @@ Test split of Flickr8k (Karpathy split, 1,000 images), beam search k = 3, all 5 
 | [`2026-12-14_sat-ss_s0`](results/runs/2026-12-14_sat-ss_s0/) | 0.6655 | 0.4881 | 0.3464 | 0.2401 | 0.2164 | 0.4904 | 0.6040 | 26.6 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_tf2-small-distill_s0`](results/runs/2026-12-14_tf2-small-distill_s0/) | 0.6433 | 0.4630 | 0.3289 | 0.2302 | 0.2125 | 0.4756 | 0.5825 | 10.2 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_tf3-aux_s0`](results/runs/2026-12-14_tf3-aux_s0/) | 0.6414 | 0.4645 | 0.3335 | 0.2366 | 0.2120 | 0.4778 | 0.5934 | 9.8 | NVIDIA L4 | `32acbff` |
-| [`2026-12-14_tf3-clip_s0`](results/runs/2026-12-14_tf3-clip_s0/) | 0.7093 | 0.5362 | 0.3921 | 0.2803 | 0.2472 | 0.5280 | 0.7651 | 8.1 | NVIDIA L4 | `d4d8ca3` |
 | [`2026-12-14_tf3-definit_s0`](results/runs/2026-12-14_tf3-definit_s0/) | 0.6025 | 0.4182 | 0.2834 | 0.1879 | 0.1993 | 0.4464 | 0.4846 | 22.7 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_tf3-frac25_s0`](results/runs/2026-12-14_tf3-frac25_s0/) | 0.5642 | 0.3853 | 0.2530 | 0.1632 | 0.1858 | 0.4261 | 0.4102 | 8.0 | NVIDIA L4 | `d4d8ca3` |
 | [`2026-12-14_tf3-frac50_s0`](results/runs/2026-12-14_tf3-frac50_s0/) | 0.5933 | 0.4103 | 0.2806 | 0.1859 | 0.1974 | 0.4448 | 0.4791 | 6.7 | NVIDIA L4 | `32acbff` |
-| [`2026-12-15_tf3-ft-scst-mean_s0`](results/runs/2026-12-15_tf3-ft-scst-mean_s0/) | 0.6903 | 0.5101 | 0.3693 | 0.2620 | 0.2273 | 0.5024 | 0.7021 | 85.1 | NVIDIA L4 | `d4d8ca3` |
+| [`2026-12-14_tf3-ft-scst_s0`](results/runs/2026-12-14_tf3-ft-scst_s0/) | 0.6322 | 0.4336 | 0.2883 | 0.1924 | 0.1919 | 0.4381 | 0.4858 | 103.6 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_tf3-nols_s0`](results/runs/2026-12-14_tf3-nols_s0/) | 0.6417 | 0.4562 | 0.3158 | 0.2149 | 0.2132 | 0.4738 | 0.5674 | 9.6 | NVIDIA L4 | `d4d8ca3` |
 | [`2026-12-14_tf3-notie_s0`](results/runs/2026-12-14_tf3-notie_s0/) | 0.6272 | 0.4463 | 0.3125 | 0.2146 | 0.2121 | 0.4677 | 0.5519 | 10.0 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_tf3-postln-nowarmup_s0`](results/runs/2026-12-14_tf3-postln-nowarmup_s0/) | 0.6365 | 0.4568 | 0.3204 | 0.2204 | 0.2079 | 0.4720 | 0.5728 | 6.7 | NVIDIA L4 | `32acbff` |
@@ -124,13 +133,34 @@ coding and testing happens on a laptop.
 
 ## Results
 
-- The table above is the current state, **seed 0 only**. Mean ± 95 % confidence intervals over 3 seeds and
-  paired bootstrap comparisons are planned (PROJECT_SPEC.md §6, Phase 8); until then, differences between rows
-  are single observations.
-- In seed 0, the order of the rows is the expected one: soft attention scores above the no-attention baseline
-  on every metric, and fine-tuning ResNet-101's last block (`layer4`) scores above the frozen encoder.
-- Model selection used greedy-decoding validation BLEU-4 only; the test split was evaluated once per run, at the
-  end, with beam search. Per-epoch curves are in each run's `train_log.csv`.
+Numbers below are quoted from the generated tables above; Phase 8 adds 95 % bootstrap confidence intervals and
+paired tests, so the comparisons here are still descriptive.
+
+- **Attention helps, fine-tuning helps (3 seeds each).** Model A with frozen ResNet-101 features reaches CIDEr
+  0.608 ± 0.011 against 0.550 ± 0.018 for the no-attention baseline; fine-tuning `layer4` raises it to
+  0.639 ± 0.011.
+- **The Transformer does not beat the LSTM here.** On the same frozen features Model B scores 0.572 ± 0.006,
+  below Model A; with `layer4` fine-tuned it scores 0.615 ± 0.013. With 6,000 training images the smaller
+  inductive-bias-heavy LSTM is competitive.
+- **The image features matter most.** Swapping ResNet-101 for CLIP ViT-B/16 patch features (same Transformer,
+  same settings) gives the best result so far, CIDEr 0.765 / BLEU-4 0.280 (+0.19 CIDEr, 1 seed). CLIP was trained
+  on image–text pairs, so its features already align with language.
+- **SCST works once the baseline is fixed.** Self-critical training with 5 samples per image and a
+  mean-of-the-others baseline raises CIDEr from 0.630 (its starting checkpoint, `tf3-ft_s0`) to 0.702
+  (1 seed). The first attempt, with a greedy baseline, collapsed (see What didn't work).
+- **Most single-seed ablations are within seed noise** (|Δ| < 2 sd of the reference). The clear effects are:
+  no transfer learning (−0.34 CIDEr), less data (−0.09 at 50 %, −0.16 at 25 %), PyTorch's default init for the
+  Transformer (−0.09), and CLIP features (+0.19).
+- **Hyperparameter search** (8 random trials of learning rate and dropout for Model B,
+  [`results/hparam_search.csv`](results/hparam_search.csv)): the best trial's validation BLEU-4 (0.200) equals the
+  defaults' range over 3 seeds (0.192–0.200), so the defaults were kept. Trials were ranked on validation only;
+  `hp-tf3-t4` has the highest test CIDEr of the trials, but choosing it for that would be selecting on the test
+  set.
+- **Against published Flickr8k results** (table above, not like-for-like): every 3-seed model here is above
+  Show, Attend and Tell's published BLEU-4 (0.195 soft / 0.213 hard). The best model (CLIP) is above the best
+  comparable published numbers found (BLEU-4 up to 0.27, CIDEr up to 0.569).
+- Model selection used greedy-decoding validation scores only; the test split was evaluated once per run, at
+  the end, with beam search. Per-epoch curves are in each run's `train_log.csv`.
 
 ## Method
 
@@ -262,21 +292,38 @@ Generated from [TECHNIQUES.md](TECHNIQUES.md) and [docs/techniques_status.md](do
 
 ## Ablations
 
-*Not run yet* (planned for session S4, PLAN_E2E.md §4b; seed 0, frozen ResNet-101 features unless stated).
+*Generated from [`results/summary.csv`](results/summary.csv).* Test split, beam search k = 3; each change is
+made to the model named in "Reference" and nothing else (configs in [`configs/`](configs/)).
 
-| Id | Change | Model | CIDEr | BLEU-4 |
-|---|---|---|---|---|
-| A1 | λ_att = 0 | Model A | – | – |
-| A2 | no gate β | Model A | – | – |
-| A3 | random-init encoder (no transfer) | Model A | – | – |
-| A4 | RMSprop / SGD + momentum instead of Adam | Model A | – | – |
-| A5 | GloVe embeddings, frozen / fine-tuned | Model A | – | – |
-| A6 | sinusoidal positions; A6b no weight tying | Model B | – | – |
-| A7 | post-LN, no warmup | Model B | – | – |
-| A8 | label smoothing 0 | Model B | – | – |
-| A9 | default PyTorch init | Model B | – | – |
-| A10 | 25 % / 50 % of training images | Model B | – | – |
-| A12 | ResNet-50 features | Model B | – | – |
+<!-- BEGIN ablations -->
+| Id | Change | Run | Reference | CIDEr | Δ CIDEr | BLEU-4 | Δ BLEU-4 | Reference seed sd (CIDEr) |
+|---|---|---|---|---|---|---|---|---|
+| A1 | λ_att = 0 (no doubly stochastic regulariser) | `sat-nolambda` (1 seed) | `sat-frozen` | 0.6127 | +0.0051 | 0.2366 | +0.0008 | 0.0108 (3 seeds) |
+| A2 | no gate β | `sat-nobeta` (1 seed) | `sat-frozen` | 0.6149 | +0.0073 | 0.2464 | +0.0106 | 0.0108 (3 seeds) |
+| A3 | random-init encoder, trained from scratch (no transfer) | `sat-scratch` (1 seed) | `sat-frozen` | 0.2637 | -0.3439 | 0.1276 | -0.1082 | 0.0108 (3 seeds) |
+| A4 | RMSprop instead of Adam | `sat-rmsprop` (1 seed) | `sat-frozen` | 0.6110 | +0.0034 | 0.2362 | +0.0004 | 0.0108 (3 seeds) |
+| A4b | SGD + momentum instead of Adam | `sat-sgd` (1 seed) | `sat-frozen` | 0.5913 | -0.0163 | 0.2249 | -0.0109 | 0.0108 (3 seeds) |
+| A5 | GloVe-300 embeddings, frozen | `sat-glove-frozen` (1 seed) | `sat-frozen` | 0.6221 | +0.0145 | 0.2420 | +0.0062 | 0.0108 (3 seeds) |
+| A5b | GloVe-300 embeddings, fine-tuned | `sat-glove-ft` (1 seed) | `sat-frozen` | 0.6151 | +0.0075 | 0.2416 | +0.0058 | 0.0108 (3 seeds) |
+| – | GRU instead of LSTM | `sat-gru` (1 seed) | `sat-frozen` | 0.5946 | -0.0130 | 0.2305 | -0.0053 | 0.0108 (3 seeds) |
+| A15 | scheduled sampling (up to 0.25) | `sat-ss` (1 seed) | `sat-frozen` | 0.6040 | -0.0036 | 0.2401 | +0.0043 | 0.0108 (3 seeds) |
+| #27 | image augmentation, fine-tuned encoder | `sat-ft-aug` (1 seed) | `sat-ft` | 0.6381 | -0.0012 | 0.2487 | +0.0007 | 0.0113 (3 seeds) |
+| A11 | gradual unfreezing (+layer3 at epoch 3) | `sat-ft-unfreeze` (1 seed) | `sat-ft` | 0.6349 | -0.0044 | 0.2400 | -0.0080 | 0.0113 (3 seeds) |
+| A6 | sinusoidal instead of learned positions | `tf3-sinpos` (1 seed) | `tf3-frozen` | 0.5529 | -0.0191 | 0.2150 | -0.0083 | 0.0056 (3 seeds) |
+| A6b | no weight tying | `tf3-notie` (1 seed) | `tf3-frozen` | 0.5519 | -0.0201 | 0.2146 | -0.0087 | 0.0056 (3 seeds) |
+| A7 | post-LN and no warmup | `tf3-postln-nowarmup` (1 seed) | `tf3-frozen` | 0.5728 | +0.0008 | 0.2204 | -0.0029 | 0.0056 (3 seeds) |
+| A8 | no label smoothing | `tf3-nols` (1 seed) | `tf3-frozen` | 0.5674 | -0.0046 | 0.2149 | -0.0084 | 0.0056 (3 seeds) |
+| A9 | default PyTorch init | `tf3-definit` (1 seed) | `tf3-frozen` | 0.4846 | -0.0874 | 0.1879 | -0.0354 | 0.0056 (3 seeds) |
+| A10 | 25 % of training images | `tf3-frac25` (1 seed) | `tf3-frozen` | 0.4102 | -0.1618 | 0.1632 | -0.0601 | 0.0056 (3 seeds) |
+| A10b | 50 % of training images | `tf3-frac50` (1 seed) | `tf3-frozen` | 0.4791 | -0.0929 | 0.1859 | -0.0374 | 0.0056 (3 seeds) |
+| A12 | ResNet-50 features | `tf3-r50` (1 seed) | `tf3-frozen` | 0.5619 | -0.0101 | 0.2205 | -0.0028 | 0.0056 (3 seeds) |
+| A12b | CLIP ViT-B/16 patch features | `tf3-clip` (1 seed) | `tf3-frozen` | 0.7651 | +0.1931 | 0.2803 | +0.0570 | 0.0056 (3 seeds) |
+| A13 | auxiliary tag-prediction head (weight 0.5) | `tf3-aux` (1 seed) | `tf3-frozen` | 0.5934 | +0.0214 | 0.2366 | +0.0133 | 0.0056 (3 seeds) |
+| #45 | 2-layer d=256 student distilled from tf3-frozen | `tf2-small-distill` (1 seed) | `tf3-frozen` | 0.5825 | +0.0105 | 0.2302 | +0.0069 | 0.0056 (3 seeds) |
+| #41 | SCST, 5 samples, mean-of-others baseline | `tf3-ft-scst-mean` (1 seed) | `tf3-ft` | 0.7021 | +0.0869 | 0.2620 | +0.0322 | 0.0132 (3 seeds) |
+
+Δ = run minus the reference's mean over its seeds. Most ablations have 1 seed: a Δ smaller than about 2 × the reference's seed sd is within seed noise and is not evidence of an effect.
+<!-- END ablations -->
 
 ## Error analysis
 
@@ -325,6 +372,15 @@ Reference: *a lady and a man with no shirt sit on a dock*
 - **Wrong PyTorch build on the node.** The newest PyTorch wheel needed a newer NVIDIA driver than the node had,
   so the GPU was invisible; setup now installs the build matching the driver's CUDA version and stops if no GPU
   is found.
+- **SCST with a greedy baseline collapsed** (`tf3-ft-scst`). With one sampled caption per image, scored
+  against the greedy caption, sampled captions scored far lower (training CIDEr-D 0.16 vs 0.50), so almost every
+  update pushed probabilities down; validation CIDEr fell after the first epoch and collapsed at epoch 8 (test
+  CIDEr 0.486, below its 0.630 starting point). Fixed in `tf3-ft-scst-mean`: 5 samples per image, each compared
+  with the mean reward of the other 4 (Luo 2020), and the starting model is scored first as epoch 0 so SCST can
+  only be selected if it improves on it.
+- **The T7 drive disconnected during a session.** The auto-fetch loop kept running in a folder that no longer
+  existed and fetched nothing for about 40 minutes (the runs were safe on the node). It now re-enters the
+  project folder every round and pushes any commit left unpushed by a network drop.
 - **Kaggle as the GPU platform.** Runs waited in Kaggle's queue for over an hour without starting; training
   moved to rented E2E Networks nodes. The Kaggle scripts are kept as a backup.
 
@@ -332,8 +388,8 @@ Reference: *a lady and a man with no shirt sit on a dock*
 
 - **Coarse attention grid.** At 256 × 256 input, ResNet-101's last block produces an 8 × 8 grid; pooling it
   to 14 × 14 interpolates rather than adds detail, so heatmaps are coarse.
-- **Small dataset, single seed so far.** Flickr8k has 6,000 training images; current differences are
-  single-seed observations without confidence intervals.
+- **Small dataset, few seeds.** Flickr8k has 6,000 training images. The 5 main models have 3 seeds; ablations,
+  CLIP and SCST have 1 seed, and no confidence intervals are computed yet (Phase 8).
 - **Metrics.** BLEU and CIDEr reward n-gram overlap with 5 references; a correct caption worded differently
   scores low, and they do not measure factual correctness (e.g. the first attention example above says
   "a man" where the references say "a blond woman").
