@@ -1,15 +1,71 @@
-# Show, Attend and Tell: Image Captioning from Scratch
+<div align="center">
 
-**A model that looks at a photo, writes a sentence about it, and shows where it looked for every word.**
-The best version scores **CIDEr 0.863** on the Flickr8k test set. That is higher than a human caption
-scored the same way (0.821). It runs fully inside a web browser.
+# Show, Attend and Tell
 
-![The demo: the caption is the headline, and the heatmap shows where the model looked for the word "catch"](docs/screenshots/demo_caption.png)
+**Image captioning from scratch in PyTorch: a model that describes a photo<br>and shows where it looked for every word.**
 
-<sub>The browser demo on a Flickr8k test photo it never saw in training. The word **catch** is selected, and the
-glow on the frisbee is where the model was looking when it wrote that word.</sub>
+[![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](requirements.txt)
+[![PyTorch](https://img.shields.io/badge/PyTorch-from%20scratch-EE4C2C?logo=pytorch&logoColor=white)](src/models/)
+[![ONNX Runtime Web](https://img.shields.io/badge/demo-ONNX%20Runtime%20Web-005CED?logo=onnx&logoColor=white)](demo/)
+[![Flickr8k CIDEr](https://img.shields.io/badge/Flickr8k%20CIDEr-0.863-19d3c5)](#main-results)
+[![Tests](https://img.shields.io/badge/tests-112%20passed-2ea44f)](tests/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 
----
+[**Demo**](#the-browser-demo) · [**Results**](#main-results) · [**Quick start**](#quick-start) · [**How it works**](#how-it-works) · [**Full details**](#full-details)
+
+<img src="docs/screenshots/demo.gif" alt="The browser demo moving across the words of its caption, showing a heatmap for each" width="100%">
+
+<sub>The browser demo on a test photo it never saw in training. Each word lights up the part of the photo
+the model looked at while writing it.</sub>
+
+</div>
+
+## Highlights
+
+- **CIDEr 0.863 on Flickr8k**, above a human caption scored the same way (0.821), and above the published
+  Show, Attend and Tell numbers on this dataset (not a like-for-like comparison).
+- **Three models written from scratch**: a CNN-LSTM baseline, Show, Attend and Tell (LSTM + soft attention), and a
+  Transformer decoder with hand-written multi-head attention.
+- **Careful science**: 3 seeds for every main model, 95 % confidence intervals, paired bootstrap tests with Holm
+  correction, 23 ablations, a learning curve and a bias/variance check.
+- **Runs in the browser**: exported to ONNX and int8, 3.7 × smaller and 2.3 × faster, for −0.003 CIDEr. Your
+  photo never leaves your computer.
+
+## Contents
+
+- [Quick start](#quick-start)
+- [The project in one minute](#the-project-in-one-minute)
+- [Main results](#main-results) · [What I learned](#what-i-learned-in-plain-words)
+- [The browser demo](#the-browser-demo) · [Small and fast with int8](#making-the-model-small-and-fast-onnx--int8)
+- [How it works](#how-it-works)
+- [Full details](#full-details): [all runs](#all-runs), [statistics](#statistics), [method](#method),
+  [ablations](#ablations), [what didn't work](#what-didnt-work), [limitations](#limitations),
+  [reproduce](#reproduce)
+- [Citation](#citation) · [Acknowledgements](#acknowledgements) · [License](#license)
+
+## Quick start
+
+```bash
+git clone https://github.com/pistachiokhunafa/captioning.git && cd captioning
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt kaggle            # Kaggle API key in ~/.kaggle/kaggle.json
+
+# data: Flickr8k images + captions and the Karpathy split
+kaggle datasets download adityajn105/flickr8k -p data/flickr8k --unzip
+kaggle datasets download shtvkumar/karpathy-splits -f dataset_flickr8k.json -p data/karpathy
+python scripts/make_small_subset.py               # 200-image subset used by the tests
+pytest -q                                         # 112 tests, a few minutes on a laptop
+
+# train one model (a GPU is strongly recommended), then evaluate it on the test split
+python -m src.train --config configs/2026-12-14_sat-frozen_s0.json --data data --out checkpoints
+
+# export the best model and open the demo (needs the checkpoint of 2026-12-15_tf3-clip-scst-mean_s0)
+python scripts/export_onnx.py --run 2026-12-15_tf3-clip-scst-mean_s0
+python3 -m http.server 8000 -d demo               # open http://localhost:8000
+```
+
+Trained checkpoints are not in the repository (too large). Every run's config, logs, metrics and test captions
+are in [`results/runs/`](results/runs/). The GPU-node workflow is under [Reproduce](#reproduce).
 
 ## The project in one minute
 
@@ -132,6 +188,8 @@ The sections below are the complete record. Tables marked *generated* are rebuil
 
 *Generated from [`results/summary.csv`](results/summary.csv).*
 
+<details><summary><b>Show all 40 runs (one row per run, mean ± sd where there are 3 seeds)</b></summary>
+
 <!-- BEGIN results -->
 | Run | Model | Encoder | Seeds | CIDEr | BLEU-4 | Note |
 |---|---|---|---|---|---|---|
@@ -244,6 +302,8 @@ Test split of Flickr8k (Karpathy split, 1,000 images), beam search k = 3, all 5 
 
 </details>
 <!-- END results -->
+
+</details>
 
 ## Detailed findings
 
@@ -443,6 +503,8 @@ missing if Java is absent), ROUGE-L and CIDEr, on the cleaned generated caption 
 
 *Generated from [TECHNIQUES.md](TECHNIQUES.md) and [docs/techniques_status.md](docs/techniques_status.md).*
 
+<details><summary><b>Show all 48 techniques and their status</b></summary>
+
 <!-- BEGIN techniques -->
 | # | Technique | Course | Tier | Status | Where in code | Result / evidence |
 |---|---|---|---|---|---|---|
@@ -497,6 +559,8 @@ missing if Java is absent), ROUGE-L and CIDEr, on the cleaned generated caption 
 
 Generated from [TECHNIQUES.md](TECHNIQUES.md) and [docs/techniques_status.md](docs/techniques_status.md). *measured* = has a result in `results/`.
 <!-- END techniques -->
+
+</details>
 
 ## Ablations
 
@@ -679,3 +743,29 @@ Single run without the node tooling: `python -m src.train --config configs/<id>.
 - R. Luo, "A Better Variant of Self-Critical Sequence Training," arXiv:2003.09971, 2020 (mean-of-others baseline).
 - J. Pennington, R. Socher and C. Manning, "GloVe: Global Vectors for Word Representation," EMNLP 2014.
 - ONNX Runtime and ONNX Runtime Web, https://onnxruntime.ai.
+
+## Citation
+
+If this project is useful to you, please cite it:
+
+```bibtex
+@misc{kumar2026showattendtell,
+  author       = {Vishal Kumar},
+  title        = {Show, Attend and Tell: Image Captioning from Scratch},
+  year         = {2026},
+  howpublished = {\url{https://github.com/pistachiokhunafa/captioning}}
+}
+```
+
+## Acknowledgements
+
+- The Flickr8k dataset (Hodosh, Young and Hockenmaier, 2013) and Karpathy's train/val/test split.
+- Pretrained weights: torchvision's ImageNet ResNet-101/50 and OpenAI's CLIP ViT-B/16.
+- `pycocoevalcap` for the evaluation metrics, and ONNX Runtime for the browser demo.
+- Training ran on NVIDIA L4 GPUs rented from E2E Networks.
+
+## License
+
+The code is released under the [MIT License](LICENSE). The Flickr8k images and captions, and the pretrained
+ResNet and CLIP weights, keep their own licences and terms of use; they are not covered by this licence and are
+not included in the repository.
