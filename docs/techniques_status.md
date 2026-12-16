@@ -4,7 +4,7 @@ Checklist for [TECHNIQUES.md](../TECHNIQUES.md) (§7.4). Status: **todo** → **
 **measured** (has a result in `results/`). EXTRA tiers are approved to be built; **every EXTRA GPU run needs the
 user's go first** (run list, GPU hours and ₹ shown before the session).
 
-Last updated: 2026-12-16 (Phase 8 statistics, figures, bias/variance and embeddings done; error categories and Phase 9 pending).
+Last updated: 2026-12-16 (Phases 8 and 9 done: statistics, figures, ONNX export, int8, browser demo; error categories pending).
 
 ## 1. Foundations and training (Courses 1–2)
 
@@ -72,9 +72,9 @@ Last updated: 2026-12-16 (Phase 8 statistics, figures, bias/variance and embeddi
 
 | # | Technique | Tier | Status | Where / flag | Evidence |
 |---|---|---|---|---|---|
-| 43 | ONNX export | CORE | todo (Phase 9) | `scripts/export_onnx.py` | demo |
-| 44 | int8 dynamic quantisation | CORE | todo (Phase 9) | `scripts/export_onnx.py` | README table |
+| 43 | ONNX export | CORE | **measured** (fp32 captions identical to PyTorch on 200/200 test images) | `scripts/export_onnx.py` | `results/onnx_export.json` |
+| 44 | int8 dynamic quantisation | CORE | **measured** (401 → 109 MB, 210 → 91 ms, CIDEr 0.870 → 0.868) | `scripts/export_onnx.py --quantize-only` | `results/onnx_export.json` |
 | 45 | Knowledge distillation | EXTRA-2 | **measured** (`tf2-small-distill`) | `distill_from`, `distill_alpha`, `distill_temperature` | row `tf2-small-distill` |
 | 46 | Seed ensembling | EXTRA-1 | todo (approved; decode only) | `decode.py ensemble` | row "tf3-ft ×3 ensemble" |
 | 47 | Checkpoint averaging | EXTRA-1 | todo (approved; decode only) | `scripts/avg_ckpt.py` | row |
-| 48 | Browser demo with heatmaps | CORE | todo (Phase 9) | `demo/` | live link |
+| 48 | Browser demo with heatmaps | CORE | done (runs locally; screenshots in README) | `demo/` | `docs/screenshots/` |

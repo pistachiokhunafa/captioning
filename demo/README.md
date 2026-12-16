@@ -36,3 +36,9 @@ no `ConvInteger` kernel; quantising CLIP's patch-embedding convolution as well a
   scaling, so pixels, and occasionally captions, can differ slightly.
 - **Beam search.** `beam.js` is a line-by-line port of `src/decode.py` (beam 3, length penalty 0.7, no immediate
   repeats, at most 30 words). Ties between equal scores may be broken differently.
+
+## Screenshots
+
+`?img=<url>&word=<i>` captions the image at `<url>` as soon as the model is ready and keeps word `i` highlighted.
+The README screenshots in `docs/screenshots/` were taken this way, with headless Chrome at 1440 × 900, from a
+server started in the repository root (`python3 -m http.server 8001`, page `demo/?img=../data/flickr8k/Images/…`).
