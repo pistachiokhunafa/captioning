@@ -4,7 +4,7 @@ Captions a photo entirely in the browser with ONNX Runtime Web and shows, for ev
 (last-layer cross-attention of the Transformer decoder, averaged over heads, on CLIP's 14 × 14 patch grid).
 
 Model: `2026-12-15_tf3-clip-scst-mean_s0`, a Transformer decoder on CLIP ViT-B/16 patch features, fine-tuned
-with SCST (test CIDEr 0.863 in PyTorch). The page loads the int8 graphs by default (103 MB); add `?fp32` to the
+with SCST (test CIDEr 0.863 in PyTorch). The page loads the int8 graphs by default (109 MB); add `?fp32` to the
 URL for the fp32 graphs (401 MB), which give captions identical to PyTorch.
 
 ## Run it
@@ -17,16 +17,18 @@ python3 -m http.server 8000 -d demo    # then open http://localhost:8000
 The page must be served over http (browsers do not load models from `file://`). The ONNX Runtime library is
 loaded from the jsDelivr CDN, so the first load needs internet; the photo itself never leaves the page.
 
-## Accuracy (from `results/onnx_export.json`, 200 test images)
+## Accuracy (from `results/onnx_export.json`, 200 test images, CPU)
 
-| Graphs | CIDEr | Captions identical to PyTorch | Size |
-|---|---|---|---|
-| PyTorch fp32 | 0.870 | – | – |
-| ONNX fp32 (`?fp32`) | 0.870 | 200 / 200 | 401 MB |
-| ONNX int8 (default) | 0.856 | 100 / 200 | 103 MB |
-| int8 decoder, fp32 encoder | 0.872 | 195 / 200 | 361 MB |
+| Graphs | CIDEr | Captions identical to PyTorch | Size | ms / image |
+|---|---|---|---|---|
+| PyTorch fp32 | 0.870 | – | – | 209 |
+| ONNX fp32 (`?fp32`) | 0.870 | 200 / 200 | 401 MB | 210 |
+| ONNX int8 (default) | 0.868 | 104 / 200 | 109 MB | 91 |
+| int8 decoder, fp32 encoder | 0.869 | 195 / 200 | 365 MB | 166 |
 
-int8 dynamic quantisation of the CLIP encoder causes the whole loss; the int8 decoder alone loses nothing.
+int8 = dynamic quantisation of the MatMul weights only. Convolutions stay fp32 because ONNX Runtime Web has
+no `ConvInteger` kernel; quantising CLIP's patch-embedding convolution as well also cost more accuracy
+(CIDEr 0.856 in a first version).
 
 ## Differences from the Python evaluation
 
