@@ -155,9 +155,13 @@ def main() -> int:
     splits = load_flickr8k(ROOT / "data")
     names = sorted(splits["test"])[: a.images]
     ds = ImageList(ROOT / "data" / "flickr8k" / "Images", names, 224, mean=CLIP_MEAN, std=CLIP_STD)
+    # int8 on both graphs, and on one at a time, to see which graph loses accuracy when quantised
+    pairs = {"onnx fp32": ("encoder.onnx", "decoder.onnx"),
+             "onnx int8": ("encoder.int8.onnx", "decoder.int8.onnx"),
+             "onnx enc fp32 + dec int8": ("encoder.onnx", "decoder.int8.onnx"),
+             "onnx enc int8 + dec fp32": ("encoder.int8.onnx", "decoder.onnx")}
     systems = {"pytorch fp32": TorchCaptioner(enc, captioner),
-               "onnx fp32": OrtCaptioner(OUT / "encoder.onnx", OUT / "decoder.onnx"),
-               "onnx int8": OrtCaptioner(OUT / "encoder.int8.onnx", OUT / "decoder.int8.onnx")}
+               **{s: OrtCaptioner(OUT / e, OUT / d) for s, (e, d) in pairs.items()}}
     caps = {s: {} for s in systems}
     atts = {s: {} for s in systems}
     secs = {s: 0.0 for s in systems}
@@ -172,19 +176,24 @@ def main() -> int:
             caps[s][n] = " ".join(vocab.itos[w] for w in words)
             atts[s][n] = alphas
     ref = "pytorch fp32"
-    report = {"run": a.run, "images": len(names), "opset": OPSET, "systems": {}}
+    from src.data import references
+    from src.evaluate import compute_metrics
+    refs = references(splits, "test")
+    report = {"run": a.run, "images": len(names), "opset": OPSET,
+              "note": "CIDEr/BLEU-4 on these images only (document frequencies from their references)", "systems": {}}
     for s in systems:
         same = [n for n in names if caps[s][n] == caps[ref][n]]
         att_diff = max((float((atts[s][n] - atts[ref][n]).abs().max()) for n in same), default=None)
-        files = [OUT / f"encoder{'' if s != 'onnx int8' else '.int8'}.onnx",
-                 OUT / f"decoder{'' if s != 'onnx int8' else '.int8'}.onnx"] if s != ref else []
+        files = [OUT / f for f in pairs[s]] if s != ref else []
+        m = compute_metrics({n: refs[n] for n in names}, {n: [caps[s][n]] for n in names}, meteor=False)
         report["systems"][s] = {
+            "cider": m["cider"], "bleu4": m["bleu4"],
             "identical_captions": f"{len(same)}/{len(names)}",
             "max_attention_diff_on_identical": None if s == ref else att_diff,
             "size_mb": round(sum(f.stat().st_size for f in files) / 1e6, 1) if files else None,
             "ms_per_image_cpu": round(1000 * secs[s] / len(names), 1),
             "differing": {n: [caps[ref][n], caps[s][n]] for n in names if caps[s][n] != caps[ref][n]}}
-        print(f"{s:13s} identical {len(same)}/{len(names)} | "
+        print(f"{s:25s} CIDEr {m['cider']:.4f} BLEU-4 {m['bleu4']:.4f} | identical {len(same)}/{len(names)} | "
               f"{report['systems'][s]['size_mb']} MB | {report['systems'][s]['ms_per_image_cpu']} ms/image")
     report["examples"] = {n: caps[ref][n] for n in names[:5]}
     (ROOT / "results" / "onnx_export.json").write_text(json.dumps(report, indent=1) + "\n")
