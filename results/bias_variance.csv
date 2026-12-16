@@ -1,0 +1,9 @@
+run,label,train1000_cider,test_cider,avoidable_bias,variance
+2026-12-14_baseline-frozen_s0,No attention,0.7299,0.5371,0.0906,0.1928
+2026-12-14_sat-frozen_s0,"Model A, frozen",1.0084,0.6,-0.1879,0.4084
+2026-12-14_sat-ft_s0,"Model A, fine-tuned",1.4508,0.6365,-0.6303,0.8143
+2026-12-14_tf3-frozen_s0,"Model B, frozen",0.9365,0.5655,-0.116,0.371
+2026-12-14_tf3-ft_s0,"Model B, fine-tuned",1.3777,0.6304,-0.5572,0.7473
+2026-12-15_tf3-ft-scst-mean_s0,"Model B, fine-tuned + SCST",1.2774,0.7021,-0.4569,0.5753
+2026-12-14_tf3-clip_s0,"Model B, CLIP features",1.2542,0.7651,-0.4337,0.4891
+2026-12-15_tf3-clip-scst-mean_s0,"Model B, CLIP + SCST",1.203,0.863,-0.3825,0.34

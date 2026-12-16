@@ -1,0 +1,59 @@
+run,metric,seeds,n,mean,ci95_half
+baseline-frozen,cider,0 1 2,3,0.5504,0.0439
+baseline-frozen,bleu4,0 1 2,3,0.2232,0.0145
+sat-frozen,cider,0 1 2,3,0.6076,0.0269
+sat-frozen,bleu4,0 1 2,3,0.2358,0.0057
+sat-ft,cider,0 1 2,3,0.6393,0.028
+sat-ft,bleu4,0 1 2,3,0.248,0.0088
+tf3-frozen,cider,0 1 2,3,0.572,0.0139
+tf3-frozen,bleu4,0 1 2,3,0.2233,0.0117
+tf3-ft,cider,0 1 2,3,0.6152,0.0327
+tf3-ft,bleu4,0 1 2,3,0.2298,0.0132
+tf3-clip,cider,0 1 2,3,0.7786,0.0295
+tf3-clip,bleu4,0 1 2,3,0.2838,0.0095
+sat-ft-aug,cider,0,1,0.6381,
+sat-ft-aug,bleu4,0,1,0.2487,
+sat-ft-unfreeze,cider,0,1,0.6349,
+sat-ft-unfreeze,bleu4,0,1,0.24,
+sat-glove-frozen,cider,0,1,0.6221,
+sat-glove-frozen,bleu4,0,1,0.242,
+sat-glove-ft,cider,0,1,0.6151,
+sat-glove-ft,bleu4,0,1,0.2416,
+sat-gru,cider,0,1,0.5946,
+sat-gru,bleu4,0,1,0.2305,
+sat-nobeta,cider,0,1,0.6149,
+sat-nobeta,bleu4,0,1,0.2464,
+sat-nolambda,cider,0,1,0.6127,
+sat-nolambda,bleu4,0,1,0.2366,
+sat-rmsprop,cider,0,1,0.611,
+sat-rmsprop,bleu4,0,1,0.2362,
+sat-scratch,cider,0,1,0.2637,
+sat-scratch,bleu4,0,1,0.1276,
+sat-sgd,cider,0,1,0.5913,
+sat-sgd,bleu4,0,1,0.2249,
+sat-ss,cider,0,1,0.604,
+sat-ss,bleu4,0,1,0.2401,
+tf2-small-distill,cider,0,1,0.5825,
+tf2-small-distill,bleu4,0,1,0.2302,
+tf3-aux,cider,0,1,0.5934,
+tf3-aux,bleu4,0,1,0.2366,
+tf3-clip-scst-mean,cider,0,1,0.863,
+tf3-clip-scst-mean,bleu4,0,1,0.3148,
+tf3-definit,cider,0,1,0.4846,
+tf3-definit,bleu4,0,1,0.1879,
+tf3-frac25,cider,0,1,0.4102,
+tf3-frac25,bleu4,0,1,0.1632,
+tf3-frac50,cider,0,1,0.4791,
+tf3-frac50,bleu4,0,1,0.1859,
+tf3-ft-scst-mean,cider,0,1,0.7021,
+tf3-ft-scst-mean,bleu4,0,1,0.262,
+tf3-nols,cider,0,1,0.5674,
+tf3-nols,bleu4,0,1,0.2149,
+tf3-notie,cider,0,1,0.5519,
+tf3-notie,bleu4,0,1,0.2146,
+tf3-postln-nowarmup,cider,0,1,0.5728,
+tf3-postln-nowarmup,bleu4,0,1,0.2204,
+tf3-r50,cider,0,1,0.5619,
+tf3-r50,bleu4,0,1,0.2205,
+tf3-sinpos,cider,0,1,0.5529,
+tf3-sinpos,bleu4,0,1,0.215,

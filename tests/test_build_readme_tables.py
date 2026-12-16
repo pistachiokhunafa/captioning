@@ -52,7 +52,7 @@ def test_single_seed_marked_and_smoke_excluded_and_idempotent(tmp_path):
     root = make_root(tmp_path, [row("2026-12-14_smoke_s0", "", "", model="smoke", smoke="True"),
                                 row("2026-12-14_sat-frozen_s0", "0.6", "0.2375")])
     old, new = b.build(root)
-    assert "seed 0 only, CIs pending" in new and "smoke" not in new.split("BEGIN results")[1].split("END results")[0]
+    assert "seed 0 only" in new and "smoke" not in new.split("BEGIN results")[1].split("END results")[0]
     assert "| `sat-frozen` |" in new and "0.6000" in new and "0.2375" in new
     assert "Xu et al. 2015" in new and "not like-for-like" in new
     assert "hand-written text stays" in new and "\nold\n" not in new
@@ -103,3 +103,18 @@ def test_ablation_delta_against_reference_mean(tmp_path):
     assert "| 0.6500 | +0.0400 | 0.2600 | +0.0200 | 0.0141 (2 seeds) |" in a2
     a1 = next(l for l in new.splitlines() if l.startswith("| A1 |"))
     assert "not run yet" in a1
+
+
+def test_statistics_block_counts_significant(tmp_path):
+    root = make_root(tmp_path, [row("2026-12-14_sat-frozen_s0", "0.60", "0.23")])
+    (root / "results" / "seed_ci.csv").write_text(
+        "run,metric,seeds,n,mean,ci95_half\nsat-frozen,cider,0 1 2,3,0.6076,0.0269\nsat-frozen,bleu4,0 1 2,3,0.2358,0.0057\n")
+    cols = "comparison,a,b,seeds," + ",".join(f"{m}_{k}" for m in ("cider", "bleu4") for k in ("delta", "lo", "hi", "p")) \
+        + ",cider_p_holm,bleu4_p_holm"
+    (root / "results" / "paired_tests.csv").write_text(
+        cols + "\nx,sat-frozen,baseline-frozen,0 1 2,0.055,0.036,0.074,0.001,0.012,0.003,0.02,0.001,0.029,0.042\n"
+        "y,a,b,0,0.01,-0.01,0.03,0.4,0.0,-0.01,0.01,0.9,1.0,1.0\n")
+    (root / "README.md").write_text(README + "\n<!-- BEGIN statistics -->\n<!-- END statistics -->\n")
+    new = b.build(root)[1]
+    assert "| Model A, frozen | 3 | 0.608 ± 0.027 | 0.236 ± 0.006 |" in new
+    assert "**1 of 2** comparisons significant on CIDEr" in new and "0.029 ✓" in new
