@@ -6,3 +6,6 @@ matplotlib
 pycocoevalcap
 transformers
 pytest
+onnx
+onnxruntime
+onnxscript
