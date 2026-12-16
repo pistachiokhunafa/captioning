@@ -20,12 +20,14 @@ start)
   for ID in "$@"; do [ -f "checkpoints/$ID/best.pt" ] || { echo "no checkpoints/$ID/best.pt" >&2; exit 1; }; done
   sync_code
   "$PY" scripts/slim_checkpoints.py "$@" || exit 1
+  # one rsync for all checkpoints (one SSH connection per run made the node's sshd refuse connections), and
+  # each run's metrics.json, which decode_test.py compares against (the node's results/ may predate the run)
   rssh "mkdir -p $RDIR/deps_slim $RDIR/decoded"
-  for ID in "$@"; do
-    rssh "mkdir -p $RDIR/deps_slim/$ID"
-    rsync -a -e "$RSYNC_SSH" "checkpoints/slim/$ID/best.pt" "$HOST:$RDIR/deps_slim/$ID/best.pt" || exit 1
-  done
-  echo "Uploaded $# slim checkpoint(s)"
+  printf '%s/best.pt\n' "$@" > remote_outputs/decode_upload.txt
+  rsync -a --files-from=remote_outputs/decode_upload.txt -e "$RSYNC_SSH" checkpoints/slim/ "$HOST:$RDIR/deps_slim/" || exit 1
+  printf '%s/metrics.json\n' "$@" > remote_outputs/decode_upload.txt
+  rsync -a --files-from=remote_outputs/decode_upload.txt -e "$RSYNC_SSH" results/runs/ "$HOST:$RDIR/results/runs/" || exit 1
+  echo "Uploaded $# slim checkpoint(s) and metrics.json file(s)"
   # split the list in two halves -> two decode sessions
   IDS=("$@"); HALF=$(( (${#IDS[@]} + 1) / 2 ))
   A="${IDS[*]:0:$HALF}"; B="${IDS[*]:$HALF}"

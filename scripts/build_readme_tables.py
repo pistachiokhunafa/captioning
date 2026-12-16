@@ -26,7 +26,8 @@ MODEL_NAMES = {"sat": "Show, Attend and Tell (Model A)", "baseline": "CNN-LSTM, 
 ENCODER_NAMES = {"frozen": "ResNet-101, frozen", "finetune": "ResNet-101, layer4 fine-tuned",
                  "scratch": "ResNet-101, random init, trained"}
 FEATURE_NAMES = {"features_clip": "CLIP ViT-B/16 patches, frozen", "features_resnet50": "ResNet-50, frozen"}
-ORDER = ["baseline-frozen", "sat-frozen", "sat-ft", "tf3-frozen", "tf3-ft", "tf3-ft-scst-mean", "tf3-clip"]
+ORDER = ["baseline-frozen", "sat-frozen", "sat-ft", "tf3-frozen", "tf3-ft", "tf3-clip", "tf3-clip-scst-mean",
+         "tf3-ft-scst-mean"]
 # Runs kept for the record but replaced by a corrected run (text only; numbers still come from summary.csv).
 SUPERSEDED = {"tf3-ft-scst": "superseded by `tf3-ft-scst-mean`: greedy-baseline SCST collapsed (see What didn't work)"}
 # Published Flickr8k results, checked against each paper's own table (0-1 scale; papers print x100).
@@ -84,11 +85,11 @@ def results_block(root: Path) -> str:
         seeds = ", ".join(str(r["seed"]) for r in g)
         ciders, bleus = [float(r["cider"]) for r in g], [float(r["bleu4"]) for r in g]
         if len(g) == 1:
-            cider, bleu, note = fmt(ciders[0]), fmt(bleus[0]), f"seed {g[0]['seed']} only, CIs pending"
+            cider, bleu, note = fmt(ciders[0]), fmt(bleus[0]), f"seed {g[0]['seed']} only"
         else:
             cider = f"{statistics.mean(ciders):.4f} ± {statistics.stdev(ciders):.4f}"
             bleu = f"{statistics.mean(bleus):.4f} ± {statistics.stdev(bleus):.4f}"
-            note = f"mean ± sd over {len(g)} seeds" + ("" if len(g) >= 3 else "; CIs pending")
+            note = f"mean ± sd over {len(g)} seeds" + ("; 95 % CI in Statistics" if len(g) >= 3 else "")
         model = MODEL_NAMES.get(g[0]["model"], g[0]["model"])
         encoder = encoder_label(root, g[0])
         if name in SUPERSEDED:
@@ -135,7 +136,7 @@ ABLATIONS = [
     ("A4b", "SGD + momentum instead of Adam", "sat-sgd", "sat-frozen"),
     ("A5", "GloVe-300 embeddings, frozen", "sat-glove-frozen", "sat-frozen"),
     ("A5b", "GloVe-300 embeddings, fine-tuned", "sat-glove-ft", "sat-frozen"),
-    ("–", "GRU instead of LSTM", "sat-gru", "sat-frozen"),
+    ("A14", "GRU instead of LSTM", "sat-gru", "sat-frozen"),
     ("A15", "scheduled sampling (up to 0.25)", "sat-ss", "sat-frozen"),
     ("#27", "image augmentation, fine-tuned encoder", "sat-ft-aug", "sat-ft"),
     ("A11", "gradual unfreezing (+layer3 at epoch 3)", "sat-ft-unfreeze", "sat-ft"),
@@ -151,6 +152,7 @@ ABLATIONS = [
     ("A13", "auxiliary tag-prediction head (weight 0.5)", "tf3-aux", "tf3-frozen"),
     ("#45", "2-layer d=256 student distilled from tf3-frozen", "tf2-small-distill", "tf3-frozen"),
     ("#41", "SCST, 5 samples, mean-of-others baseline", "tf3-ft-scst-mean", "tf3-ft"),
+    ("#41b", "SCST (as #41) on CLIP features", "tf3-clip-scst-mean", "tf3-clip"),
 ]
 
 
@@ -178,6 +180,50 @@ def ablations_block(root: Path) -> str:
                    f"{c - rc:+.4f} | {b4:.4f} | {b4 - rb:+.4f} | {sd} |")
     out += ["", "Δ = run minus the reference's mean over its seeds. Most ablations have 1 seed: a Δ smaller "
             "than about 2 × the reference's seed sd is within seed noise and is not evidence of an effect."]
+    return "\n".join(out)
+
+
+STAT_NAMES = {"baseline-frozen": "No attention (baseline)", "sat-frozen": "Model A, frozen",
+              "sat-ft": "Model A, fine-tuned", "tf3-frozen": "Model B, frozen", "tf3-ft": "Model B, fine-tuned",
+              "tf3-clip": "Model B, CLIP features"}
+
+
+def statistics_block(root: Path) -> str:
+    seed_rows = list(csv.DictReader((root / "results" / "seed_ci.csv").open())) \
+        if (root / "results" / "seed_ci.csv").exists() else []
+    tests = list(csv.DictReader((root / "results" / "paired_tests.csv").open())) \
+        if (root / "results" / "paired_tests.csv").exists() else []
+    if not seed_rows and not tests:
+        return "*Not computed yet* (`python scripts/bootstrap_ci.py`)."
+    ci = {(r["run"], r["metric"]): r for r in seed_rows}
+    out = ["**Test scores over seeds** (mean ± half-width of the 95 % t interval; "
+           "[`results/seed_ci.csv`](results/seed_ci.csv))", "",
+           "| Model | Seeds | CIDEr | BLEU-4 |", "|---|---|---|---|"]
+    for name, label in STAT_NAMES.items():
+        if (name, "cider") in ci:
+            c, b = ci[(name, "cider")], ci[(name, "bleu4")]
+            f = lambda r: f"{float(r['mean']):.3f} ± {float(r['ci95_half']):.3f}" if r["ci95_half"] else f"{float(r['mean']):.3f}"
+            out.append(f"| {label} | {c['n']} | {f(c)} | {f(b)} |")
+    if tests:
+        n = len(tests)
+        sig_c = sum(float(t["cider_p_holm"]) < 0.05 for t in tests)
+        sig_b = sum(float(t["bleu4_p_holm"]) < 0.05 for t in tests)
+        out += ["", f"**Paired bootstrap over the 1,000 test images** ([`results/paired_tests.csv`](results/paired_tests.csv)): "
+                f"**{sig_c} of {n}** comparisons significant on CIDEr and **{sig_b} of {n}** on BLEU-4 after Holm's "
+                "correction (α = 0.05). Δ = A − B; ✓ = significant.", "",
+                "| Comparison | A | B | Seeds | Δ CIDEr [95 % CI] | p (Holm) | Δ BLEU-4 [95 % CI] | p (Holm) |",
+                "|---|---|---|---|---|---|---|---|"]
+        for t in tests:
+            def cell(m):
+                mark = " ✓" if float(t[f"{m}_p_holm"]) < 0.05 else ""
+                return (f"{float(t[f'{m}_delta']):+.3f} [{float(t[f'{m}_lo']):+.3f}, {float(t[f'{m}_hi']):+.3f}]",
+                        f"{float(t[f'{m}_p_holm']):.3f}{mark}")
+            c1, c2 = cell("cider")
+            b1, b2 = cell("bleu4")
+            out.append(f"| {t['comparison']} | `{t['a']}` | `{t['b']}` | {t['seeds']} | {c1} | {c2} | {b1} | {b2} |")
+        out += ["", "The image bootstrap measures test-set sampling error, not seed-to-seed variance; single-seed "
+                "comparisons can still flip with another seed. With 1,000 resamples the smallest p is 0.001, so the "
+                "smallest Holm-adjusted p is about 0.03."]
     return "\n".join(out)
 
 
@@ -252,6 +298,8 @@ def build(root: Path = ROOT) -> tuple[str, str]:
     blocks = {"results": results_block(root), "techniques": techniques_block(root), "attention": attention_block(root)}
     if "<!-- BEGIN ablations -->" in readme:
         blocks["ablations"] = ablations_block(root)
+    if "<!-- BEGIN statistics -->" in readme:
+        blocks["statistics"] = statistics_block(root)
     return readme, render(readme, blocks)
 
 

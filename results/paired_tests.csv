@@ -1,0 +1,30 @@
+comparison,a,b,seeds,cider_delta,cider_lo,cider_hi,cider_p,bleu4_delta,bleu4_lo,bleu4_hi,bleu4_p,cider_p_holm,bleu4_p_holm
+attention (Model A vs no-attention baseline),sat-frozen,baseline-frozen,0 1 2,0.0552,0.0363,0.0741,0.001,0.0123,0.0044,0.0199,0.002,0.029,0.042
+"fine-tune layer4, Model A",sat-ft,sat-frozen,0 1 2,0.0326,0.0147,0.0497,0.001,0.0104,0.0032,0.0175,0.006,0.029,0.108
+"fine-tune layer4, Model B",tf3-ft,tf3-frozen,0 1 2,0.046,0.0297,0.0625,0.001,0.0077,0.001,0.0146,0.034,0.029,0.544
+"Transformer vs LSTM, frozen",tf3-frozen,sat-frozen,0 1 2,-0.0362,-0.0543,-0.0163,0.001,-0.0126,-0.0209,-0.0041,0.004,0.029,0.076
+"Transformer vs LSTM, fine-tuned",tf3-ft,sat-ft,0 1 2,-0.0228,-0.0428,-0.0009,0.036,-0.0153,-0.0234,-0.0068,0.001,0.612,0.029
+"CLIP vs ResNet-101 features, Model B frozen",tf3-clip,tf3-frozen,0 1 2,0.2095,0.1799,0.2392,0.001,0.0608,0.0498,0.072,0.001,0.029,0.029
+A1: λ_att = 0 (no doubly stochastic regulariser),sat-nolambda,sat-frozen,0,0.0139,-0.0051,0.034,0.168,-0.0004,-0.0094,0.0078,0.898,1.0,1.0
+A2: no gate β,sat-nobeta,sat-frozen,0,0.0142,-0.0059,0.0331,0.158,0.007,-0.0024,0.0162,0.152,1.0,1.0
+"A3: random-init encoder, trained from scratch (no transfer)",sat-scratch,sat-frozen,0,-0.3382,-0.3736,-0.3025,0.001,-0.1107,-0.1237,-0.0963,0.001,0.029,0.029
+A4: RMSprop instead of Adam,sat-rmsprop,sat-frozen,0,0.0131,-0.0089,0.0358,0.296,-0.0017,-0.0121,0.008,0.752,1.0,1.0
+A4b: SGD + momentum instead of Adam,sat-sgd,sat-frozen,0,-0.0107,-0.0385,0.0147,0.416,-0.0128,-0.0242,-0.0002,0.048,1.0,0.72
+"A5: GloVe-300 embeddings, frozen",sat-glove-frozen,sat-frozen,0,0.0214,-0.004,0.0475,0.096,0.0022,-0.0087,0.0138,0.676,1.0,1.0
+"A5b: GloVe-300 embeddings, fine-tuned",sat-glove-ft,sat-frozen,0,0.0158,-0.0097,0.0412,0.244,0.0029,-0.0087,0.0141,0.542,1.0,1.0
+–: GRU instead of LSTM,sat-gru,sat-frozen,0,-0.0081,-0.035,0.0171,0.594,-0.0079,-0.0188,0.0038,0.208,1.0,1.0
+A15: scheduled sampling (up to 0.25),sat-ss,sat-frozen,0,0.0056,-0.0144,0.0248,0.556,0.0034,-0.0067,0.0128,0.482,1.0,1.0
+"#27: image augmentation, fine-tuned encoder",sat-ft-aug,sat-ft,0,0.0059,-0.024,0.0363,0.672,0.0022,-0.0101,0.0132,0.75,1.0,1.0
+A11: gradual unfreezing (+layer3 at epoch 3),sat-ft-unfreeze,sat-ft,0,0.0012,-0.0293,0.032,0.892,-0.0077,-0.0192,0.0038,0.172,1.0,1.0
+A6: sinusoidal instead of learned positions,tf3-sinpos,tf3-frozen,0,-0.0069,-0.034,0.0215,0.626,-0.0028,-0.0139,0.0084,0.598,1.0,1.0
+A6b: no weight tying,tf3-notie,tf3-frozen,0,-0.0047,-0.0317,0.022,0.792,-0.0018,-0.0142,0.0096,0.752,1.0,1.0
+A7: post-LN and no warmup,tf3-postln-nowarmup,tf3-frozen,0,0.0115,-0.0166,0.0405,0.454,0.0025,-0.0106,0.0139,0.7,1.0,1.0
+A8: no label smoothing,tf3-nols,tf3-frozen,0,0.0084,-0.0156,0.0355,0.514,-0.0022,-0.0133,0.0095,0.654,1.0,1.0
+A9: default PyTorch init,tf3-definit,tf3-frozen,0,-0.0791,-0.1077,-0.0504,0.001,-0.0312,-0.0451,-0.0181,0.001,0.029,0.029
+A10: 25 % of training images,tf3-frac25,tf3-frozen,0,-0.1506,-0.1804,-0.1221,0.001,-0.0526,-0.0649,-0.0411,0.001,0.029,0.029
+A10b: 50 % of training images,tf3-frac50,tf3-frozen,0,-0.081,-0.1069,-0.056,0.001,-0.0305,-0.0419,-0.02,0.001,0.029,0.029
+A12: ResNet-50 features,tf3-r50,tf3-frozen,0,0.0003,-0.0266,0.0261,0.98,0.0021,-0.0096,0.0129,0.752,1.0,1.0
+A13: auxiliary tag-prediction head (weight 0.5),tf3-aux,tf3-frozen,0,0.0322,0.0067,0.0569,0.018,0.019,0.0071,0.0295,0.002,0.324,0.042
+#45: 2-layer d=256 student distilled from tf3-frozen,tf2-small-distill,tf3-frozen,0,0.0206,-0.0029,0.0444,0.09,0.013,0.0019,0.024,0.02,1.0,0.34
+"#41: SCST, 5 samples, mean-of-others baseline",tf3-ft-scst-mean,tf3-ft,0,0.0737,0.0492,0.1001,0.001,0.0273,0.016,0.0378,0.001,0.029,0.029
+#41b: SCST (as #41) on CLIP features,tf3-clip-scst-mean,tf3-clip,0,0.0963,0.0646,0.1268,0.001,0.0345,0.0211,0.0482,0.001,0.029,0.029

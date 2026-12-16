@@ -4,7 +4,7 @@ Checklist for [TECHNIQUES.md](../TECHNIQUES.md) (§7.4). Status: **todo** → **
 **measured** (has a result in `results/`). EXTRA tiers are approved to be built; **every EXTRA GPU run needs the
 user's go first** (run list, GPU hours and ₹ shown before the session).
 
-Last updated: 2026-12-15 (sessions S3 + S3b done; Phase 8 analysis and Phase 9 export pending).
+Last updated: 2026-12-16 (Phase 8 statistics, figures, bias/variance and embeddings done; error categories and Phase 9 pending).
 
 ## 1. Foundations and training (Courses 1–2)
 
@@ -31,8 +31,8 @@ Last updated: 2026-12-15 (sessions S3 + S3b done; Phase 8 analysis and Phase 9 e
 | 14 | Karpathy split by image; test touched once | CORE | done | `src/data.py` | `tests/test_data.py` |
 | 15 | Single-number metric CIDEr + satisficing BLEU-4, ms/image | CORE | done (ms/image logged) | `src/evaluate.py`; `ms_per_image_beam` | `metrics.json` |
 | 16 | Baseline first + human-level reference | CORE | **measured** (human: one reference vs the other 4) | `scripts/human_baseline.py` | `results/human_baseline/metrics.json` |
-| 17 | Bias/variance diagnosis | CORE | todo (Phase 8) | `make_figures.py` | `bias_variance.png` |
-| 18 | Error analysis, 100 lowest-CIDEr images | CORE | todo (Phase 8) | `results/error_analysis.csv` | README |
+| 17 | Bias/variance diagnosis | CORE | **measured** (variance dominates: train CIDEr above human, test well below) | `make_figures.py` | `bias_variance.png` |
+| 18 | Error analysis, 100 lowest-CIDEr images | CORE | sheet **ready** (100 lowest-CIDEr, CLIP s0); categories to be filled by hand | `results/error_analysis.csv` | README |
 | 19 | Learning curve (25/50/100 %) | CORE | **measured** (A10: −0.16 at 25 %, −0.09 at 50 %) | `train_fraction` | ablation A10 `tf3-frac25`, `tf3-frac50` |
 | 20 | Transfer learning | CORE | see 22–26 | – | – |
 | 21 | Multi-task aux tag head | EXTRA-3 | **measured** (A13, 1 seed) | `aux_tags_weight` (`src/models/transformer.py` aux head) | ablation A13 `tf3-aux` |
@@ -56,7 +56,7 @@ Last updated: 2026-12-15 (sessions S3 + S3b done; Phase 8 analysis and Phase 9 e
 |---|---|---|---|---|---|
 | 30 | Learned word embeddings | CORE | **measured** (all S2 runs) | `embedding: learned` (implicit) | – |
 | 31 | GloVe embeddings, frozen / fine-tuned | CORE | **measured** (A5, within noise) | `embedding: glove_frozen\|glove_ft`, `scripts/glove.py` | ablation A5 |
-| 32 | Embedding analysis (neighbours, t-SNE/PCA) | CORE | todo (Phase 8) | `make_figures.py` | `embeddings.png` |
+| 32 | Embedding analysis (neighbours, t-SNE/PCA) | CORE | **measured** (tied Model B embeddings organised; untied Model A barely moved from init) | `make_figures.py` | `embeddings.png` |
 | 33 | LSTM decoder, teacher forcing | CORE | **measured** | `src/models/sat.py` | S2 |
 | 34 | GRU vs LSTM | EXTRA-2 | **measured** (GRU −0.013, within noise) | `rnn_cell: gru` | ablation A14 `sat-gru` |
 | 35 | Additive attention + gate β | CORE | **measured** (A2, within noise) | `use_beta` | ablation A2 |

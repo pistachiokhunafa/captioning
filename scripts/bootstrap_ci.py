@@ -38,7 +38,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 T975 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776}       # Student t, two-sided 95 %
-HEADLINE = ["baseline-frozen", "sat-frozen", "sat-ft", "tf3-frozen", "tf3-ft"]
+HEADLINE = ["baseline-frozen", "sat-frozen", "sat-ft", "tf3-frozen", "tf3-ft", "tf3-clip"]
 # (label, A, B): Δ = A − B. Headline pairs use every seed both systems have.
 COMPARISONS = [
     ("attention (Model A vs no-attention baseline)", "sat-frozen", "baseline-frozen"),
@@ -46,6 +46,7 @@ COMPARISONS = [
     ("fine-tune layer4, Model B", "tf3-ft", "tf3-frozen"),
     ("Transformer vs LSTM, frozen", "tf3-frozen", "sat-frozen"),
     ("Transformer vs LSTM, fine-tuned", "tf3-ft", "sat-ft"),
+    ("CLIP vs ResNet-101 features, Model B frozen", "tf3-clip", "tf3-frozen"),
 ]
 
 
@@ -166,7 +167,10 @@ def comparisons(runs: dict) -> list[tuple[str, str, str, list[int]]]:
             seeds = sorted(set(runs[a]) & set(runs[b]))
             if seeds:
                 out.append((label, a, b, seeds))
+    done = {(a, b) for _, a, b, _ in out}
     for aid, change, a, b in ABLATIONS:
+        if (a, b) in done:                     # already compared over all shared seeds above
+            continue
         if a in runs and b in runs and 0 in runs[a] and 0 in runs[b]:
             out.append((f"{aid}: {change}", a, b, [0]))
     return out
