@@ -3,43 +3,123 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Image captioning demo: CLIP + Transformer + SCST</title>
-<style>
-  :root { color-scheme: light dark; --accent: #2563eb; --muted: #6b7280; }
-  body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
-  h1 { font-size: 1.4rem; margin-bottom: .25rem; }
-  .sub { color: var(--muted); margin-top: 0; }
-  .row { display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: flex-start; }
-  #stage { position: relative; width: 448px; max-width: 100%; aspect-ratio: 1; background: #8882; border-radius: 8px; overflow: hidden; }
-  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  #controls { flex: 1; min-width: 260px; }
-  #caption { font-size: 1.25rem; margin: 1rem 0 .5rem; min-height: 2rem; }
-  #caption button { font: inherit; border: 1px solid transparent; background: none; padding: 0 .2rem; margin: 0 .05rem; border-radius: 4px; cursor: pointer; color: inherit; }
-  #caption button:hover { border-color: var(--accent); }
-  #caption button.on { background: var(--accent); color: white; }
-  #status, .note { color: var(--muted); font-size: .9rem; }
-  label.file { display: inline-block; padding: .5rem .9rem; background: var(--accent); color: white; border-radius: 6px; cursor: pointer; }
-  input[type=file] { display: none; }
-  #drop.over { outline: 2px dashed var(--accent); outline-offset: 4px; }
-</style>
+<title>Attend: a captioner that shows where it looks</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<h1>Show, attend and tell: image captioning in the browser</h1>
-<p class="sub">Transformer decoder on CLIP ViT-B/16 patch features, fine-tuned with self-critical training (test CIDEr 0.863 on Flickr8k).
-  Everything runs locally with ONNX Runtime Web; no image leaves this page.</p>
 
-<div class="row" id="drop">
-  <div id="stage"><canvas id="img" width="448" height="448"></canvas><canvas id="heat" width="448" height="448"></canvas></div>
-  <div id="controls">
-    <label class="file">Choose a photo<input type="file" id="file" accept="image/*"></label>
-    <span class="note">or drop one on the page</span>
-    <div id="caption"></div>
-    <div id="status">Loading the model…</div>
-    <p class="note">Click a word to see where the model looked when it produced it (last-layer cross-attention,
-      averaged over heads, on CLIP's 14 × 14 patch grid). Click it again to hide the heatmap.</p>
-    <p class="note" id="modelinfo"></p>
-  </div>
+<div class="announce">
+  <span>New result: CLIP features + self-critical training reach <strong>CIDEr 0.863</strong> on Flickr8k, above human agreement (0.821).</span>
+  <a href="#results">See the numbers</a>
 </div>
+
+<nav class="nav">
+  <a class="brand" href="#top" aria-label="Attend, home">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg>
+    <span>A T T E N D</span>
+  </a>
+  <div class="links">
+    <a href="#how">How it works</a>
+    <a href="#results">Results</a>
+    <a href="#about">The project</a>
+  </div>
+  <label class="cta" for="file">Try a photo</label>
+</nav>
+
+<section class="hero" id="top">
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <div class="shade"></div>
+
+  <div class="hero-copy">
+    <p class="eyebrow" id="eyebrow">Image captioning · runs in your browser</p>
+    <h1 id="headline"><span>Show.</span> <span>Attend.</span> <span>Tell.</span></h1>
+    <p class="sub" id="sub">A Transformer that describes your photo, then shows you where it looked for every word.</p>
+
+    <div class="actions">
+      <label class="btn" for="file">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>
+        <span id="btn-label">Caption a photo</span>
+      </label>
+      <a class="btn ghost" href="#how">How it works</a>
+    </div>
+    <input type="file" id="file" accept="image/*" hidden>
+
+    <div class="loader" id="loader">
+      <div class="bar"><div id="load-bar"></div></div>
+      <span id="load-label">Loading the model…</span>
+    </div>
+    <p class="status" id="status"></p>
+  </div>
+
+  <div class="hero-foot">
+    <a href="#how" class="scroll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Scroll to discover</a>
+    <div class="strip" id="strip" aria-label="Attention for every word"></div>
+  </div>
+  <div class="drop-hint" id="drop-hint">Drop the photo anywhere</div>
+</section>
+
+<section class="how" id="how">
+  <div class="wrap">
+    <p class="kicker">How it works</p>
+    <h2>Three steps, one caption.</h2>
+    <div class="steps">
+      <article>
+        <span class="n">01</span>
+        <h3>See</h3>
+        <p>CLIP's vision Transformer (ViT-B/16) cuts the photo into a <strong>14 × 14 grid</strong> of patches and turns each
+          into a 768-number description. 196 image tokens in total.</p>
+      </article>
+      <article>
+        <span class="n">02</span>
+        <h3>Attend</h3>
+        <p>For every word it writes, a 3-layer Transformer decoder <strong>cross-attends</strong> over those 196 patches.
+          The attention weights are the heatmaps you see on the photo.</p>
+      </article>
+      <article>
+        <span class="n">03</span>
+        <h3>Tell</h3>
+        <p><strong>Beam search</strong> keeps the 3 best partial captions, penalises short ones and blocks repeated words,
+          and returns the most likely sentence.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="results" id="results">
+  <div class="wrap">
+    <p class="kicker">Results</p>
+    <h2>Measured on 1,000 test images nobody trained on.</h2>
+    <div class="stats">
+      <div><strong>0.863</strong><span>CIDEr, best model<br>(CLIP + SCST)</span></div>
+      <div><strong>0.315</strong><span>BLEU-4, best model</span></div>
+      <div><strong>+0.209</strong><span>CIDEr from CLIP features<br>vs ResNet-101 (3 seeds)</span></div>
+      <div><strong>11 / 29</strong><span>comparisons significant<br>after Holm correction</span></div>
+    </div>
+    <div class="chart" role="img" aria-label="Test CIDEr by model">
+      <div class="bar-row"><span>No attention (CNN-LSTM)</span><div><i style="--v:.550"></i><b>0.550</b></div></div>
+      <div class="bar-row"><span>LSTM + soft attention</span><div><i style="--v:.608"></i><b>0.608</b></div></div>
+      <div class="bar-row"><span>LSTM + attention, fine-tuned</span><div><i style="--v:.639"></i><b>0.639</b></div></div>
+      <div class="bar-row"><span>Transformer, fine-tuned</span><div><i style="--v:.615"></i><b>0.615</b></div></div>
+      <div class="bar-row"><span>Transformer + CLIP</span><div><i style="--v:.779"></i><b>0.779</b></div></div>
+      <div class="bar-row best"><span>Transformer + CLIP + SCST</span><div><i style="--v:.863"></i><b>0.863</b></div></div>
+      <div class="bar-row human"><span>Human (one caption vs four)</span><div><i style="--v:.821"></i><b>0.821</b></div></div>
+    </div>
+    <p class="note">Flickr8k Karpathy test split, beam search with 3 beams. Rows with several seeds show the mean of 3.
+      This page runs the int8 export of the best model: CIDEr 0.868 against 0.870 for the full-precision model on a 200-image check.</p>
+  </div>
+</section>
+
+<footer id="about">
+  <div class="wrap">
+    <div>
+      <p class="brand small"><span>A T T E N D</span></p>
+      <p>An image-captioning project built from scratch in PyTorch: a Show, Attend and Tell LSTM, a Transformer decoder,
+        23 ablations, bootstrap statistics, and this ONNX export running with ONNX Runtime Web.</p>
+    </div>
+    <p class="fine" id="modelinfo"></p>
+    <p class="fine"><a id="switch" href="?fp32">Use the full-precision model (401 MB)</a></p>
+  </div>
+</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
 <script type="module" src="app.js"></script>

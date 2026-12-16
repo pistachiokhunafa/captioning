@@ -1,12 +1,134 @@
-# Image Captioning with Visual Attention → Transformer Captioner
+# Show, Attend and Tell: Image Captioning from Scratch
 
-Two image-captioning models written from scratch in PyTorch (an LSTM with soft visual attention, then a
-Transformer decoder), trained on Flickr8k and compared against a no-attention baseline.
+**A model that looks at a photo, writes a sentence about it, and shows where it looked for every word.**
+The best version scores **CIDEr 0.863** on the Flickr8k test set. That is higher than a human caption
+scored the same way (0.821). It runs fully inside a web browser.
 
-> **Living document.** The tables marked *generated* are rebuilt from `results/` by
-> `scripts/build_readme_tables.py` after every fetched run; no number in them is typed by hand.
+![The demo: the caption is the headline, and the heatmap shows where the model looked for the word "catch"](docs/screenshots/demo_caption.png)
 
-## Current results
+<sub>The browser demo on a Flickr8k test photo it never saw in training. The word **catch** is selected, and the
+glow on the frisbee is where the model was looking when it wrote that word.</sub>
+
+---
+
+## The project in one minute
+
+- **What it does.** You give it a photo. It writes one sentence describing the photo, word by word. For each
+  word, it can show a heatmap of the part of the photo it paid attention to.
+- **What I built.** Three caption models, written from scratch in PyTorch:
+  1. a **baseline** (a CNN looks at the photo once, an LSTM writes the sentence),
+  2. **Model A, "Show, Attend and Tell"**: an LSTM that looks at a different part of the photo for each word,
+  3. **Model B, a Transformer** decoder that does the same with multi-head attention.
+- **What data.** Flickr8k: 8,000 photos with 5 human captions each. 6,000 to train, 1,000 to pick settings,
+  1,000 to test. The test photos were used only once per model, at the very end.
+- **How it is scored.** The model's sentence is compared with the 5 human sentences. **CIDEr** is the main score
+  (higher is better; it rewards using the same words and phrases as people do). **BLEU-4** is the second one.
+- **How careful.** The main models were trained 3 times with different random seeds; differences are
+  checked with statistical tests, not just eyeballed. 40+ training runs in total, on rented NVIDIA L4 GPUs.
+
+## Main results
+
+Test set, 1,000 photos. Mean of 3 training runs ± 95 % confidence interval, unless marked "1 run".
+
+| Model | What changes | CIDEr | BLEU-4 |
+|---|---|---|---|
+| Baseline (no attention) | CNN + LSTM, looks at the photo once | 0.550 ± 0.044 | 0.223 ± 0.015 |
+| Model A (LSTM + attention) | looks at a new part of the photo for each word | 0.608 ± 0.027 | 0.236 ± 0.006 |
+| Model A, fine-tuned | also trains the last block of the image network | 0.639 ± 0.028 | 0.248 ± 0.009 |
+| Model B (Transformer) | Transformer instead of LSTM | 0.572 ± 0.014 | 0.223 ± 0.012 |
+| Model B, fine-tuned | also trains the last block of the image network | 0.615 ± 0.033 | 0.230 ± 0.013 |
+| Model B + CLIP features | better image features (CLIP instead of ResNet-101) | 0.779 ± 0.029 | 0.284 ± 0.009 |
+| **Model B + CLIP + SCST** | **then trained to directly improve CIDEr** | **0.863** (1 run) | **0.315** (1 run) |
+| *Human* | *one human caption scored against the other 4* | *0.821* | *0.214* |
+
+![Test CIDEr of each model, with 95 % confidence intervals](results/figures/seed_ci.png)
+
+### What I learned, in plain words
+
+1. **Better image features beat everything else.** Swapping the image network from ResNet-101 to CLIP gave
+   +0.209 CIDEr, the biggest jump in the whole project. CLIP learned from millions of images *with text*, so
+   its features already "speak language".
+2. **Attention helps.** Letting the model look at different parts of the photo for each word adds +0.055 CIDEr
+   over the baseline. Fine-tuning the image network adds another +0.03 to +0.05.
+3. **A Transformer is not automatically better.** On only 6,000 training photos, the LSTM with attention was as
+   good as or better than the Transformer.
+4. **Training on the score itself works, if done right.** SCST (self-critical sequence training) adds
+   +0.07 to +0.10 CIDEr. My first version collapsed; comparing each sampled caption with the average of 4 others
+   fixed it.
+5. **Most small design choices don't matter here.** 17 of 23 single changes (optimiser, GloVe word vectors, GRU
+   vs LSTM, positional encoding type, label smoothing, ...) made no measurable difference. Data, features and
+   the training objective matter; the details mostly don't.
+6. **More data would still help.** With 25 % or 50 % of the training photos, the score drops a lot, and the curve
+   has not flattened at 100 %. The models also fit the training captions far better than the test ones
+   (overfitting), which points the same way.
+
+## The browser demo
+
+The best model is exported to ONNX and runs in the browser with ONNX Runtime Web. **The photo never leaves the
+computer**: no server, no upload. A caption takes 1 to 2 seconds.
+
+| Start page | Results section |
+|---|---|
+| ![Start page with the animated attention grid](docs/screenshots/demo_home.png) | ![Results section of the demo](docs/screenshots/demo_results.png) |
+
+- **Choose or drop a photo** and it fills the screen; the caption becomes the big headline.
+- **Hover any word** to see its heatmap on the photo, or use the small per-word thumbnails at the bottom.
+- The page uses the **int8** version of the model by default (109 MB). Add `?fp32` to the address for the
+  full-precision version (401 MB).
+
+Run it locally:
+
+```bash
+python scripts/export_onnx.py          # once: writes demo/model/*.onnx (not in git, too large)
+python3 -m http.server 8000 -d demo    # then open http://localhost:8000
+```
+
+More detail in [demo/README.md](demo/README.md).
+
+### Making the model small and fast (ONNX + int8)
+
+From [`results/onnx_export.json`](results/onnx_export.json): 200 test photos, on a laptop CPU.
+
+| Version | CIDEr | Same caption as PyTorch | Size | Time per photo |
+|---|---|---|---|---|
+| PyTorch (original) | 0.870 | – | – | 209 ms |
+| ONNX, full precision | 0.870 | 200 of 200 | 401 MB | 210 ms |
+| **ONNX, int8 (used in the demo)** | **0.868** | 104 of 200 | **109 MB** | **91 ms** |
+| ONNX, int8 decoder only | 0.869 | 195 of 200 | 365 MB | 166 ms |
+
+**int8 makes the model 3.7 × smaller and 2.3 × faster for almost the same score** (−0.003 CIDEr). About half
+the captions change by a word or two ("standing in front of a car" vs "holding a blue car"), but they are about
+as good on average. Only the matrix multiplications are quantised: the browser runtime has no int8 convolution,
+and quantising CLIP's first convolution also cost more accuracy (0.856).
+
+## How it works
+
+```
+photo ──► image network ──► 14 × 14 grid of features ──► caption decoder ──► beam search ──► "a dog is ..."
+          (ResNet-101 or CLIP)    (196 small regions)       (LSTM + attention,   (keeps the 3 best
+                                                             or Transformer)      partial sentences)
+```
+
+1. **See.** A pretrained image network turns the photo into a 14 × 14 grid: 196 vectors, one per region.
+2. **Attend.** At every word, the decoder computes a weight for each of the 196 regions (the weights add up to 1)
+   and mixes the regions with those weights. These weights are the heatmaps in the demo.
+3. **Tell.** The decoder predicts the next word from the mixed image information and the words so far. Beam
+   search keeps the 3 best partial sentences and returns the most likely complete one.
+
+The exact equations, training settings and evaluation are in [Method](#method).
+
+The project followed [PROJECT_SPEC.md](PROJECT_SPEC.md) phase by phase; every change to the plan, and why, is in
+its Appendix A. Training ran on rented GPU nodes over SSH ([PLAN_E2E.md](PLAN_E2E.md)); coding and testing
+happened on a laptop.
+
+---
+
+# Full details
+
+The sections below are the complete record. Tables marked *generated* are rebuilt from `results/` by
+`scripts/build_readme_tables.py`; no number in them is typed by hand.
+
+## All runs
 
 *Generated from [`results/summary.csv`](results/summary.csv).*
 
@@ -123,19 +245,7 @@ Test split of Flickr8k (Karpathy split, 1,000 images), beam search k = 3, all 5 
 </details>
 <!-- END results -->
 
----
-
-## Overview
-
-**Pipeline:** image → ResNet-101 (ImageNet) → 14 × 14 grid of 2048-d features → caption decoder
-(LSTM + soft attention, or Transformer) → beam search → caption → BLEU / METEOR / ROUGE-L / CIDEr against the
-5 human references.
-
-The project follows [PROJECT_SPEC.md](PROJECT_SPEC.md) phase by phase; deviations and the reasons for them are
-recorded in its Appendix A. Training runs on rented GPU nodes over SSH ([PLAN_E2E.md](PLAN_E2E.md)); all
-coding and testing happens on a laptop.
-
-## Results
+## Detailed findings
 
 Numbers are quoted from the generated tables (Current results, Statistics, Ablations). "Significant" means the
 paired bootstrap over the 1,000 test images, Holm-corrected over all 29 comparisons (α = 0.05).
@@ -378,12 +488,12 @@ missing if Java is absent), ROUGE-L and CIDEr, on the cleaned generated caption 
 | 40 | Scheduled sampling (reduce exposure bias) for Model A | 5 | EXTRA-3 | **measured** (A15, within noise) | `scheduled_sampling`, `ss_ramp_epochs` | ablation A15 `sat-ss` |
 | 41 | **Self-critical sequence training (SCST)**: REINFORCE fine-tuning on CIDEr with greedy baseline, starting from the best Model B checkpoint | 5 | EXTRA-1 | **measured** (greedy baseline collapsed; 5-sample mean baseline +0.072 CIDEr over its start) | `scst: true` in `src/train.py`; CIDEr-D reward `src/cider.py` (matches pycocoevalcap) | rows `tf3-ft-scst`, `tf3-ft-scst-mean` |
 | 42 | BLEU/METEOR/ROUGE/CIDEr metrics, and their limits (CIDEr vs human judgement discussion) | 5 | CORE | metrics **measured** (METEOR works on the node); discussion todo | `src/evaluate.py` | README |
-| 43 | ONNX export of encoder + decoder step | beyond | CORE | todo (Phase 9) | `scripts/export_onnx.py` | demo |
-| 44 | Post-training **int8 dynamic quantisation**; size + latency + CIDEr before/after | beyond | CORE | todo (Phase 9) | `scripts/export_onnx.py` | README table |
+| 43 | ONNX export of encoder + decoder step | beyond | CORE | **measured** (fp32 captions identical to PyTorch on 200/200 test images) | `scripts/export_onnx.py` | `results/onnx_export.json` |
+| 44 | Post-training **int8 dynamic quantisation**; size + latency + CIDEr before/after | beyond | CORE | **measured** (401 → 109 MB, 210 → 91 ms, CIDEr 0.870 → 0.868) | `scripts/export_onnx.py --quantize-only` | `results/onnx_export.json` |
 | 45 | **Knowledge distillation**: small Transformer (2 layers, d=256) trained to match the best model's soft outputs; size/speed vs CIDEr | beyond | EXTRA-2 | **measured** (`tf2-small-distill`) | `distill_from`, `distill_alpha`, `distill_temperature` | row `tf2-small-distill` |
 | 46 | **Ensembling**: average log-probs of the 3 seeds at decode time | beyond | EXTRA-1 | todo (approved; decode only) | `decode.py ensemble` | row "tf3-ft ×3 ensemble" |
 | 47 | Checkpoint averaging (last 3 epochs) | beyond | EXTRA-1 | todo (approved; decode only) | `scripts/avg_ckpt.py` | row |
-| 48 | Browser demo (ONNX Runtime Web) with per-word attention heatmaps | beyond | CORE | todo (Phase 9) | `demo/` | live link |
+| 48 | Browser demo (ONNX Runtime Web) with per-word attention heatmaps | beyond | CORE | done (runs locally; screenshots in README) | `demo/` | `docs/screenshots/` |
 
 Generated from [TECHNIQUES.md](TECHNIQUES.md) and [docs/techniques_status.md](docs/techniques_status.md). *measured* = has a result in `results/`.
 <!-- END techniques -->
@@ -487,7 +597,12 @@ Reference: *a lady and a man with no shirt sit on a dock*
 ## Limitations
 
 - **Coarse attention grid.** At 256 × 256 input, ResNet-101's last block produces an 8 × 8 grid; pooling it
-  to 14 × 14 interpolates rather than adds detail, so heatmaps are coarse.
+  to 14 × 14 interpolates rather than adds detail, so the ResNet models' heatmaps are coarse. CLIP's grid is a
+  true 14 × 14 (16-pixel patches), but each patch still covers a large part of the photo.
+- **Heatmaps are not explanations.** They show the last layer's cross-attention, averaged over heads; the
+  word can also depend on earlier layers and on the words already written.
+- **Demo vs Python.** The browser resizes photos with canvas scaling, not torchvision's resize, so a caption in
+  the demo can occasionally differ from the one in `results/`. The demo is not hosted online yet; it runs locally.
 - **Small dataset, few seeds.** Flickr8k has 6,000 training images. The 5 main models and the CLIP model have
   3 seeds; ablations and SCST have 1 seed, so their paired tests cover test-set sampling error but not
   seed-to-seed variance.
@@ -510,6 +625,9 @@ Reference: *a lady and a man with no shirt sit on a dock*
 | Greedy and beam search with length normalisation and no-repeat ([src/decode.py](src/decode.py)) | matplotlib (figures), Pillow (image loading), NumPy |
 | Feature caching with a self-check ([src/features.py](src/features.py)) | Kaggle CLI (dataset download) |
 | GPU-node tooling: setup, run queue with dependencies and GPU slots, fetch + verification ([scripts/](scripts/)) | rsync, tmux, zstd |
+| Statistics: per-image CIDEr-D, paired bootstrap, Holm correction ([scripts/bootstrap_ci.py](scripts/bootstrap_ci.py), [src/cider.py](src/cider.py)) | NumPy |
+| ONNX export wrappers, int8 check against PyTorch ([scripts/export_onnx.py](scripts/export_onnx.py)) | `torch.onnx`, ONNX Runtime quantisation |
+| Browser demo: page, preprocessing, beam search ported to JavaScript, heatmaps ([demo/](demo/)) | ONNX Runtime Web (wasm), CLIP weights via Hugging Face `transformers` |
 | Tests ([tests/](tests/)) | pytest |
 
 ## Reproduce
@@ -534,6 +652,13 @@ scripts/remote_status.sh                          # progress, GPU use
 # 3. Fetch, verify, commit, push (also regenerates this README's tables), then close the session
 scripts/remote_fetch.sh 2026-12-14_sat-frozen_s0
 scripts/remote_end_session.sh                     # prints "Safe to delete the node now."
+
+# 4. Statistics, figures, demo (after all runs are fetched)
+python scripts/decode_test.py                     # per-image test captions from each checkpoint
+python scripts/bootstrap_ci.py                    # seed CIs and paired tests
+python scripts/make_figures.py                    # figures in results/figures/
+python scripts/export_onnx.py                     # ONNX fp32 + int8 for the demo, checked against PyTorch
+python3 -m http.server 8000 -d demo               # open http://localhost:8000
 ```
 
 Single run without the node tooling: `python -m src.train --config configs/<id>.json --data <data dir> --out <dir>`.
@@ -549,3 +674,8 @@ Single run without the node tooling: `python -m src.train --config configs/<id>.
 - K. Papineni et al., "BLEU: a Method for Automatic Evaluation of Machine Translation," ACL 2002.
 - R. Vedantam, C. L. Zitnick and D. Parikh, "CIDEr: Consensus-based Image Description Evaluation," CVPR 2015.
 - S. Banerjee and A. Lavie, "METEOR," ACL Workshop 2005; C.-Y. Lin, "ROUGE," ACL Workshop 2004.
+- A. Radford et al., "Learning Transferable Visual Models From Natural Language Supervision," ICML 2021 (CLIP).
+- S. Rennie et al., "Self-critical Sequence Training for Image Captioning," CVPR 2017 (SCST).
+- R. Luo, "A Better Variant of Self-Critical Sequence Training," arXiv:2003.09971, 2020 (mean-of-others baseline).
+- J. Pennington, R. Socher and C. Manning, "GloVe: Global Vectors for Word Representation," EMNLP 2014.
+- ONNX Runtime and ONNX Runtime Web, https://onnxruntime.ai.
