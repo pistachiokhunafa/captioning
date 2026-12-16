@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image captioning demo: CLIP + Transformer + SCST</title>
+<style>
+  :root { color-scheme: light dark; --accent: #2563eb; --muted: #6b7280; }
+  body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.4rem; margin-bottom: .25rem; }
+  .sub { color: var(--muted); margin-top: 0; }
+  .row { display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: flex-start; }
+  #stage { position: relative; width: 448px; max-width: 100%; aspect-ratio: 1; background: #8882; border-radius: 8px; overflow: hidden; }
+  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #controls { flex: 1; min-width: 260px; }
+  #caption { font-size: 1.25rem; margin: 1rem 0 .5rem; min-height: 2rem; }
+  #caption button { font: inherit; border: 1px solid transparent; background: none; padding: 0 .2rem; margin: 0 .05rem; border-radius: 4px; cursor: pointer; color: inherit; }
+  #caption button:hover { border-color: var(--accent); }
+  #caption button.on { background: var(--accent); color: white; }
+  #status, .note { color: var(--muted); font-size: .9rem; }
+  label.file { display: inline-block; padding: .5rem .9rem; background: var(--accent); color: white; border-radius: 6px; cursor: pointer; }
+  input[type=file] { display: none; }
+  #drop.over { outline: 2px dashed var(--accent); outline-offset: 4px; }
+</style>
+</head>
+<body>
+<h1>Show, attend and tell: image captioning in the browser</h1>
+<p class="sub">Transformer decoder on CLIP ViT-B/16 patch features, fine-tuned with self-critical training (test CIDEr 0.863 on Flickr8k).
+  Everything runs locally with ONNX Runtime Web; no image leaves this page.</p>
+
+<div class="row" id="drop">
+  <div id="stage"><canvas id="img" width="448" height="448"></canvas><canvas id="heat" width="448" height="448"></canvas></div>
+  <div id="controls">
+    <label class="file">Choose a photo<input type="file" id="file" accept="image/*"></label>
+    <span class="note">or drop one on the page</span>
+    <div id="caption"></div>
+    <div id="status">Loading the model…</div>
+    <p class="note">Click a word to see where the model looked when it produced it (last-layer cross-attention,
+      averaged over heads, on CLIP's 14 × 14 patch grid). Click it again to hide the heatmap.</p>
+    <p class="note" id="modelinfo"></p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

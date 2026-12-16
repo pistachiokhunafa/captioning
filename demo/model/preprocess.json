@@ -1,0 +1,23 @@
+{
+ "run": "2026-12-15_tf3-clip-scst-mean_s0",
+ "image_size": 224,
+ "resize": "bilinear, whole image to 224x224 (no crop)",
+ "mean": [
+  0.48145466,
+  0.4578275,
+  0.40821073
+ ],
+ "std": [
+  0.26862954,
+  0.26130258,
+  0.27577711
+ ],
+ "beam_size": 3,
+ "length_penalty": 0.7,
+ "max_len": 30,
+ "block_repeat": true,
+ "pad": 0,
+ "start": 1,
+ "end": 2,
+ "grid": 14
+}
