@@ -130,9 +130,16 @@ def export(enc: EncoderGraph, captioner: nn.Module) -> None:
                       dynamic_axes={"tokens": {0: "batch", 1: "length"}, "memory": {0: "batch"},
                                     "logp": {0: "batch"}, "attention": {0: "batch"}},
                       opset_version=OPSET, dynamo=False)
+    quantize()
+
+
+def quantize() -> None:
+    """int8 dynamic quantisation of MatMul weights only. Convolutions stay fp32: ONNX Runtime Web has no
+    ConvInteger kernel, so a quantised CLIP patch embedding would not load in the browser demo."""
     from onnxruntime.quantization import QuantType, quantize_dynamic
     for name in ("encoder", "decoder"):
-        quantize_dynamic(OUT / f"{name}.onnx", OUT / f"{name}.int8.onnx", weight_type=QuantType.QInt8)
+        quantize_dynamic(OUT / f"{name}.onnx", OUT / f"{name}.int8.onnx", weight_type=QuantType.QInt8,
+                         op_types_to_quantize=["MatMul"])
 
 
 def main() -> int:
@@ -140,10 +147,13 @@ def main() -> int:
     ap.add_argument("--run", default="2026-12-15_tf3-clip-scst-mean_s0")
     ap.add_argument("--images", type=int, default=50)
     ap.add_argument("--skip-export", action="store_true")
+    ap.add_argument("--quantize-only", action="store_true", help="re-make *.int8.onnx from the fp32 graphs")
     a = ap.parse_args()
     torch.set_grad_enabled(False)
     cfg, vocab, enc, captioner = load(a.run)
-    if not a.skip_export:
+    if a.quantize_only:
+        quantize()
+    elif not a.skip_export:
         export(enc, captioner)
     (OUT / "vocab.json").write_text(json.dumps(vocab.itos))
     (OUT / "preprocess.json").write_text(json.dumps({
