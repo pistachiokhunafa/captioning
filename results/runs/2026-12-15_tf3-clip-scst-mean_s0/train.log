@@ -1,0 +1,13 @@
+run 2026-12-15_tf3-clip-scst-mean_s0 | commit 27b93d4 | gpu NVIDIA L4 | seed 0 | model transformer | encoder frozen
+vocab 2541 | train images 6000 | train captions 30000 | truncated 7 | params 14.4M
+initialised from /root/captioning/deps/2026-12-14_tf3-clip_s0/best.pt (decoder)
+epoch 0 (before SCST) | val BLEU-4 0.2649 CIDEr 0.7105
+epoch 1 | loss -1.722 | val BLEU-4 0.2923 CIDEr 0.7573 (best cider 0.7573 @ 1) | 248s
+epoch 2 | loss -1.337 | val BLEU-4 0.2977 CIDEr 0.7771 (best cider 0.7771 @ 2) | 472s
+epoch 3 | loss -1.176 | val BLEU-4 0.3050 CIDEr 0.8090 (best cider 0.8090 @ 3) | 683s
+epoch 4 | loss -1.082 | val BLEU-4 0.3027 CIDEr 0.8172 (best cider 0.8172 @ 4) | 874s
+epoch 5 | loss -1.018 | val BLEU-4 0.3015 CIDEr 0.8104 (best cider 0.8172 @ 4) | 1120s
+epoch 6 | loss -0.936 | val BLEU-4 0.3065 CIDEr 0.8247 (best cider 0.8247 @ 6) | 1359s
+epoch 7 | loss -1.845 | val BLEU-4 0.2914 CIDEr 0.7908 (best cider 0.8247 @ 6) | 1574s
+epoch 8 | loss -2.982 | val BLEU-4 0.2958 CIDEr 0.8073 (best cider 0.8247 @ 6) | 1761s
+test: CIDEr 0.863, BLEU-4 0.315 (beam 3) | 1948s
