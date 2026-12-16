@@ -19,7 +19,7 @@ Transformer decoder), trained on Flickr8k and compared against a no-attention ba
 | `tf3-frozen` | Transformer (Model B) | ResNet-101, frozen | 0, 1, 2 | 0.5720 ± 0.0056 | 0.2233 ± 0.0047 | mean ± sd over 3 seeds |
 | `tf3-ft` | Transformer (Model B) | ResNet-101, layer4 fine-tuned | 0, 1, 2 | 0.6152 ± 0.0132 | 0.2298 ± 0.0053 | mean ± sd over 3 seeds |
 | `tf3-ft-scst-mean` | Transformer (Model B) | ResNet-101, layer4 fine-tuned | 0 | 0.7021 | 0.2620 | seed 0 only, CIs pending |
-| `tf3-clip` | Transformer (Model B) | CLIP ViT-B/16 patches, frozen | 0 | 0.7651 | 0.2803 | seed 0 only, CIs pending |
+| `tf3-clip` | Transformer (Model B) | CLIP ViT-B/16 patches, frozen | 0, 1 | 0.7743 ± 0.0130 | 0.2817 ± 0.0020 | mean ± sd over 2 seeds; CIs pending |
 | `hp-tf3-t0` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5599 | 0.2188 | seed 0 only, CIs pending |
 | `hp-tf3-t1` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.4605 | 0.1913 | seed 0 only, CIs pending |
 | `hp-tf3-t2` | Transformer (Model B) | ResNet-101, frozen | 0 | 0.5736 | 0.2241 | seed 0 only, CIs pending |
@@ -85,6 +85,7 @@ Test split of Flickr8k (Karpathy split, 1,000 images), beam search k = 3, all 5 
 | [`2026-12-14_tf3-ft_s2`](results/runs/2026-12-14_tf3-ft_s2/) | 0.6400 | 0.4608 | 0.3246 | 0.2248 | 0.2213 | 0.4813 | 0.6087 | 16.7 | NVIDIA L4 | `d4d8ca3` |
 | [`2026-12-15_tf3-ft-scst-mean_s0`](results/runs/2026-12-15_tf3-ft-scst-mean_s0/) | 0.6903 | 0.5101 | 0.3693 | 0.2620 | 0.2273 | 0.5024 | 0.7021 | 85.1 | NVIDIA L4 | `d4d8ca3` |
 | [`2026-12-14_tf3-clip_s0`](results/runs/2026-12-14_tf3-clip_s0/) | 0.7093 | 0.5362 | 0.3921 | 0.2803 | 0.2472 | 0.5280 | 0.7651 | 8.1 | NVIDIA L4 | `d4d8ca3` |
+| [`2026-12-15_tf3-clip_s1`](results/runs/2026-12-15_tf3-clip_s1/) | 0.7082 | 0.5378 | 0.3945 | 0.2831 | 0.2537 | 0.5354 | 0.7835 | 14.0 | NVIDIA L4 | `27b93d4` |
 | [`2026-12-14_hp-tf3-t0_s0`](results/runs/2026-12-14_hp-tf3-t0_s0/) | 0.6249 | 0.4490 | 0.3146 | 0.2188 | 0.2115 | 0.4677 | 0.5599 | 5.6 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_hp-tf3-t1_s0`](results/runs/2026-12-14_hp-tf3-t1_s0/) | 0.6056 | 0.4195 | 0.2837 | 0.1913 | 0.1927 | 0.4443 | 0.4605 | 6.3 | NVIDIA L4 | `32acbff` |
 | [`2026-12-14_hp-tf3-t2_s0`](results/runs/2026-12-14_hp-tf3-t2_s0/) | 0.6309 | 0.4531 | 0.3212 | 0.2241 | 0.2101 | 0.4691 | 0.5736 | 6.5 | NVIDIA L4 | `32acbff` |
@@ -317,7 +318,7 @@ made to the model named in "Reference" and nothing else (configs in [`configs/`]
 | A10 | 25 % of training images | `tf3-frac25` (1 seed) | `tf3-frozen` | 0.4102 | -0.1618 | 0.1632 | -0.0601 | 0.0056 (3 seeds) |
 | A10b | 50 % of training images | `tf3-frac50` (1 seed) | `tf3-frozen` | 0.4791 | -0.0929 | 0.1859 | -0.0374 | 0.0056 (3 seeds) |
 | A12 | ResNet-50 features | `tf3-r50` (1 seed) | `tf3-frozen` | 0.5619 | -0.0101 | 0.2205 | -0.0028 | 0.0056 (3 seeds) |
-| A12b | CLIP ViT-B/16 patch features | `tf3-clip` (1 seed) | `tf3-frozen` | 0.7651 | +0.1931 | 0.2803 | +0.0570 | 0.0056 (3 seeds) |
+| A12b | CLIP ViT-B/16 patch features | `tf3-clip` (2 seeds) | `tf3-frozen` | 0.7743 | +0.2023 | 0.2817 | +0.0584 | 0.0056 (3 seeds) |
 | A13 | auxiliary tag-prediction head (weight 0.5) | `tf3-aux` (1 seed) | `tf3-frozen` | 0.5934 | +0.0214 | 0.2366 | +0.0133 | 0.0056 (3 seeds) |
 | #45 | 2-layer d=256 student distilled from tf3-frozen | `tf2-small-distill` (1 seed) | `tf3-frozen` | 0.5825 | +0.0105 | 0.2302 | +0.0069 | 0.0056 (3 seeds) |
 | #41 | SCST, 5 samples, mean-of-others baseline | `tf3-ft-scst-mean` (1 seed) | `tf3-ft` | 0.7021 | +0.0869 | 0.2620 | +0.0322 | 0.0132 (3 seeds) |
