@@ -1,5 +1,9 @@
 # PROJECT_SPEC.md — Image Captioning with Visual Attention → Transformer Captioner
 
+> **Historical document.** This is the original build brief, written before the code and kept as the design record.
+> It was written for the coding assistant (Claude Code) that implemented much of the project under my review;
+> machine-specific setup in §1 no longer applies. Every change to the plan, and why, is in Appendix A.
+
 This file is the complete brief for Claude Code. Follow it phase by phase. Do one phase at a time, show the
 plan and the files before running anything expensive, and stop at the end of each phase for my review.
 CLAUDE.md holds the standing rules; this file holds the what and the how.
@@ -38,7 +42,7 @@ against all 5 references, never teacher-forced.
 | Project folder | `~/T7/captioning` (symlink to `/Volumes/T7 Shield/captioning`, an exFAT SSD) |
 | Python env | `~/venvs/captioning` (on the Mac). Activate: `source ~/venvs/captioning/bin/activate` |
 | Local device | `mps` for tests and tiny debug runs only |
-| GPU training | **E2E Networks L40S node over SSH — see PLAN_E2E.md.** Kaggle T4 via Kaggle CLI is backup only (`~/.kaggle/kaggle.json` is still used to download data) |
+| GPU training | **E2E Networks GPU node over SSH (`scripts/remote_*.sh`).** Kaggle T4 via Kaggle CLI is backup only (`~/.kaggle/kaggle.json` is still used to download data) |
 | GitHub | Private repo `pistachiokhunafa/captioning`, branch `main`, `gh` already logged in |
 | Kaggle username | `KAGGLE_USERNAME` ← ask me once and store it in `configs/env.json` |
 
@@ -108,7 +112,7 @@ captioning/
 
 Feature caching (Phase 2): run frozen ResNet-101 (`IMAGENET1K_V2`) once on all 8k images on Kaggle,
 adaptive-pool to 14×14, store fp16 `(196, 2048)` per image (~6.4 GB total) in `/root/data/features` on the
-E2E node, and keep a tar of them on the T7 so later sessions upload it instead of recomputing (PLAN_E2E.md §4).
+E2E node, and keep a tar of them on the T7 so later sessions upload it instead of recomputing (`scripts/remote_setup.sh`).
 (Kaggle backup: private Kaggle dataset `<user>/flickr8k-resnet101-14x14`.) Frozen-encoder runs read these
 features instead of images.
 
@@ -184,7 +188,7 @@ Seeding: `torch.manual_seed`, `numpy`, `random`, `torch.backends.cudnn.determini
 
 ## 7. Kaggle workflow (BACKUP ONLY)
 
-> **Superseded:** training runs on an E2E Networks node over SSH. Follow **PLAN_E2E.md** (scripts
+> **Superseded:** training runs on an E2E Networks node over SSH. Use the E2E scripts (
 > `remote_setup.sh`, `remote_run.sh`, `remote_status.sh`, `remote_fetch.sh`, `remote_end_session.sh`).
 > The Kaggle workflow below is kept as a backup and still works.
 
@@ -249,7 +253,7 @@ Overfit tests run on CPU/MPS in < 60 s using `data/flickr8k_small/`.
 
 ## 9. Phases (stop for review after each)
 
-> Where each phase runs is now given by PLAN_E2E.md §5 (Mac, or E2E sessions S1–S4); the "Runs on"
+> Where each phase runs moved to E2E GPU sessions (Mac for tests only); the "Runs on"
 > column below is the original Kaggle plan.
 
 | Phase | Task | Runs on | Done when |

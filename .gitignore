@@ -12,3 +12,7 @@ kaggle.json
 .env
 remote_outputs/
 configs/env.local.json
+# private assistant instructions and compute budget (kept locally, not published)
+CLAUDE.md
+PLAN_E2E.md
+.claude/

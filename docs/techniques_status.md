@@ -1,10 +1,9 @@
 # Techniques status
 
-Checklist for [TECHNIQUES.md](../TECHNIQUES.md) (§7.4). Status: **todo** → **done** (implemented + test) →
-**measured** (has a result in `results/`). EXTRA tiers are approved to be built; **every EXTRA GPU run needs the
-user's go first** (run list, GPU hours and ₹ shown before the session).
+Checklist for [TECHNIQUES.md](../TECHNIQUES.md). Status: **not done** → **done** (implemented + test) →
+**measured** (has a result in `results/`).
 
-Last updated: 2026-12-16 (Phases 8 and 9 done: statistics, figures, ONNX export, int8, browser demo; error categories pending).
+Last updated: 2026-12-16 (Phases 8 and 9 done: statistics, figures, ONNX export, int8, browser demo; error categories not done).
 
 ## 1. Foundations and training (Courses 1–2)
 
@@ -48,7 +47,7 @@ Last updated: 2026-12-16 (Phases 8 and 9 done: statistics, figures, ONNX export,
 | 26 | Random-init encoder (no transfer) | CORE | **measured** (A3: −0.34 CIDEr) | `encoder: scratch` | ablation A3 `sat-scratch` |
 | 27 | Augmentation (crop, flip, colour jitter) only when encoder trains | CORE | **measured** (`sat-ft-aug`, within noise) | `augment` (crop 0.8–1, flip, colour jitter; trainable encoders only) | `sat-ft-aug` |
 | 28 | Feature caching | CORE | **measured** (8000 images in 70 s on an L4; zstd 6.4 GB → 0.8 GB) | `src/features.py` | `features/meta.json` |
-| 29 | Attention maps (CORE); Grad-CAM (EXTRA-3) | CORE / EXTRA-3 | attention **measured** (5 PNGs per SAT run); Grad-CAM todo | `src/visualize.py` | `results/runs/*/attention/` |
+| 29 | Attention maps (CORE); Grad-CAM (EXTRA-3) | CORE / EXTRA-3 | attention **measured** (5 PNGs per SAT run); Grad-CAM not done | `src/visualize.py` | `results/runs/*/attention/` |
 
 ## 4. Sequence models and attention (Course 5)
 
@@ -63,10 +62,10 @@ Last updated: 2026-12-16 (Phases 8 and 9 done: statistics, figures, ONNX export,
 | 36 | Own multi-head / masked / cross attention | CORE | done | `src/models/attention.py` (matches `F.scaled_dot_product_attention` to 1e-5) | `tests/test_attention.py`, `tests/test_transformer.py` |
 | 37 | Learned vs sinusoidal positions | CORE | **measured** (A6) | `pos_enc: learned\|sinusoidal` | ablation A6 `tf3-sinpos` |
 | 38 | Weight tying | CORE | **measured** (A6b) | `tie_weights` | ablation A6b `tf3-notie` |
-| 39 | Beam search (length norm, no repeat), greedy vs beam | CORE | done (beam 3 used for all metrics); sweep todo | `beam_size`, `length_penalty` (= `length_alpha`) | decoding sweep |
+| 39 | Beam search (length norm, no repeat), greedy vs beam | CORE | done (beam 3 used for all metrics); sweep not done | `beam_size`, `length_penalty` (= `length_alpha`) | decoding sweep |
 | 40 | Scheduled sampling | EXTRA-3 | **measured** (A15, within noise) | `scheduled_sampling`, `ss_ramp_epochs` | ablation A15 `sat-ss` |
 | 41 | SCST (CIDEr reward; greedy or mean-of-k-samples baseline) | EXTRA-1 | **measured** (greedy baseline collapsed; 5-sample mean baseline +0.072 CIDEr over its start) | `scst: true` in `src/train.py`; CIDEr-D reward `src/cider.py` (matches pycocoevalcap) | rows `tf3-ft-scst`, `tf3-ft-scst-mean` |
-| 42 | BLEU/METEOR/ROUGE/CIDEr + their limits | CORE | metrics **measured** (METEOR works on the node); discussion todo | `src/evaluate.py` | README |
+| 42 | BLEU/METEOR/ROUGE/CIDEr + their limits | CORE | metrics **measured** (METEOR works on the node); discussion not done | `src/evaluate.py` | README |
 
 ## 5. Deployment and efficiency
 
@@ -75,6 +74,6 @@ Last updated: 2026-12-16 (Phases 8 and 9 done: statistics, figures, ONNX export,
 | 43 | ONNX export | CORE | **measured** (fp32 captions identical to PyTorch on 200/200 test images) | `scripts/export_onnx.py` | `results/onnx_export.json` |
 | 44 | int8 dynamic quantisation | CORE | **measured** (401 → 109 MB, 210 → 91 ms, CIDEr 0.870 → 0.868) | `scripts/export_onnx.py --quantize-only` | `results/onnx_export.json` |
 | 45 | Knowledge distillation | EXTRA-2 | **measured** (`tf2-small-distill`) | `distill_from`, `distill_alpha`, `distill_temperature` | row `tf2-small-distill` |
-| 46 | Seed ensembling | EXTRA-1 | todo (approved; decode only) | `decode.py ensemble` | row "tf3-ft ×3 ensemble" |
-| 47 | Checkpoint averaging | EXTRA-1 | todo (approved; decode only) | `scripts/avg_ckpt.py` | row |
+| 46 | Seed ensembling | EXTRA-1 | not done (decode only) | `decode.py ensemble` | row "tf3-ft ×3 ensemble" |
+| 47 | Checkpoint averaging | EXTRA-1 | not done (decode only) | `scripts/avg_ckpt.py` | row |
 | 48 | Browser demo with heatmaps | CORE | done (runs locally; screenshots in README) | `demo/` | `docs/screenshots/` |

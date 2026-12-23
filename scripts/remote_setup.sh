@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepare a fresh E2E node (PLAN_E2E.md §3). Safe to re-run: finished steps are skipped.
+# Prepare a fresh E2E node. Safe to re-run: finished steps are skipped.
 # Usage: scripts/remote_setup.sh      (node address in configs/env.local.json)
 set -euo pipefail
 cd "$(dirname "$0")/.."

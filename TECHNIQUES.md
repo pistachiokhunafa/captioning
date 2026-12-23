@@ -5,10 +5,7 @@ beyond), each one implemented, switchable by config, and measured. Every techniq
 **where it lives**, **config flag**, and **how it is evidenced** (test, ablation row, or figure).
 Tiers: **CORE** = must be in the final project; **EXTRA** = do if GPU credit and time allow (order given).
 
-> **Status (2026-12-14): EXTRA-1, EXTRA-2 and EXTRA-3 are approved** to be built in the phases of §7.
-> Any EXTRA run on a GPU still needs the user's go first: before each E2E session, show the run list,
-> estimated GPU hours and ₹, and stop if the total exceeds the remaining credit. Progress:
-> [docs/techniques_status.md](docs/techniques_status.md).
+> Progress and evidence for every row: [docs/techniques_status.md](docs/techniques_status.md).
 
 Rules:
 - Every technique is a config flag with a sensible default, so ablations need no code changes.
@@ -114,20 +111,3 @@ Rules:
 | – | SCST on best TF checkpoint (EXTRA-1) | TF3 | 60–90 min |
 | – | distilled small model (EXTRA-2) | TF-small | 30 min |
 | – | decoding sweep, ensemble, checkpoint averaging | – | decode only, ~20 min |
-
-Credit check: CORE ablations ≈ 8–9 GPU-hours on an L4 (≈ ₹400–450 at ₹49/hr), or ≈ half that on an L40S.
-EXTRA-1 adds ≈ 2 h, EXTRA-2 ≈ 4 h, EXTRA-3 ≈ 2 h. Before each session, show the list of runs, estimated
-hours and ₹, and the remaining credit I tell you; I choose which EXTRA tiers to include.
-
----
-
-## 7. Instructions for Claude Code
-
-1. Add this file to the repo root; add to CLAUDE.md: "Implement every CORE technique in TECHNIQUES.md as a
-   config flag with a test or measured result; EXTRA tiers only when I approve."
-2. Don't rewrite finished code; add flags incrementally as each phase is built (data/augmentation in Phase 1,
-   encoders + feature caching for R50/R101 in S1, init/optimisers/schedules/GloVe in Phase 3, Transformer
-   variants in Phase 6, SCST/ensemble/distillation after the headline results, quantisation in Phase 9).
-3. Update the session plan in PLAN_E2E.md to include the extra feature caching (R50 in S1; CLIP only if
-   EXTRA-2 approved) and the ablation runs above, packed 2 per L4 / 4 per L40S.
-4. Keep a `docs/techniques_status.md` checklist: technique → status (todo / done / measured) → link.
