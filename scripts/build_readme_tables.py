@@ -1,7 +1,9 @@
-"""Regenerate the generated blocks of README.md from files in the repo (no numbers are typed by hand).
+"""Regenerate the generated blocks of README.md and DETAILS.md from files in the repo (no numbers are typed by hand).
 
-    python scripts/build_readme_tables.py            # rewrite README.md (and results/figures/attention_*.png)
-    python scripts/build_readme_tables.py --check    # exit 1 if README.md is out of date
+    python scripts/build_readme_tables.py            # rewrite README.md / DETAILS.md (and results/figures/attention_*.png)
+    python scripts/build_readme_tables.py --check    # exit 1 if either file is out of date
+
+Each block may live in either file (the long tables are in DETAILS.md).
 
 Blocks (everything outside them is hand-written and left alone):
     <!-- BEGIN results -->    ... <!-- END results -->     from results/summary.csv
@@ -292,9 +294,16 @@ def render(readme: str, blocks: dict[str, str]) -> str:
     return readme
 
 
+SPLIT = "\n<!-- next document -->\n"  # joins README.md and DETAILS.md so blocks can live in either
+
+
+def doc_files(root: Path = ROOT) -> list[Path]:
+    return [p for p in (root / "README.md", root / "DETAILS.md") if p.exists()]
+
+
 def build(root: Path = ROOT) -> tuple[str, str]:
-    """(current README, regenerated README)."""
-    readme = (root / "README.md").read_text()
+    """(current text, regenerated text) of README.md plus DETAILS.md if present, joined by SPLIT."""
+    readme = SPLIT.join(p.read_text() for p in doc_files(root))
     blocks = {"results": results_block(root), "techniques": techniques_block(root), "attention": attention_block(root)}
     if "<!-- BEGIN ablations -->" in readme:
         blocks["ablations"] = ablations_block(root)
@@ -306,13 +315,17 @@ def build(root: Path = ROOT) -> tuple[str, str]:
 def main() -> int:
     old, new = build()
     if "--check" in sys.argv:
-        print("README.md is up to date" if old == new else "README.md is out of date")
+        print("README.md / DETAILS.md up to date" if old == new else "README.md / DETAILS.md out of date")
         return 0 if old == new else 1
     if old != new:
-        (ROOT / "README.md").write_text(new)
-        print("README.md tables regenerated")
+        parts = new.split(SPLIT)
+        files = doc_files(ROOT)
+        assert len(parts) == len(files)
+        for path, text in zip(files, parts):
+            path.write_text(text)
+        print("README.md / DETAILS.md tables regenerated")
     else:
-        print("README.md already up to date")
+        print("README.md / DETAILS.md already up to date")
     return 0
 
 

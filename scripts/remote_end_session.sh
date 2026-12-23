@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End an E2E session (PLAN_E2E.md §3): fetch every finished run, rescue partial outputs, keep a features
+# End an E2E session: fetch every finished run, rescue partial outputs, keep a features
 # tar on the T7, delete kaggle.json from the node, report time/credit, and say whether the node can go.
 # Usage: scripts/remote_end_session.sh
 set -uo pipefail

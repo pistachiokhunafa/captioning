@@ -118,3 +118,17 @@ def test_statistics_block_counts_significant(tmp_path):
     new = b.build(root)[1]
     assert "| Model A, frozen | 3 | 0.608 ± 0.027 | 0.236 ± 0.006 |" in new
     assert "**1 of 2** comparisons significant on CIDEr" in new and "0.029 ✓" in new
+
+
+def test_blocks_may_live_in_details_md(tmp_path):
+    """Blocks moved from README.md to DETAILS.md are still regenerated, and each file keeps its own text."""
+    root = make_root(tmp_path, [])
+    readme = (root / "README.md").read_text()
+    i = readme.index("<!-- BEGIN techniques -->")
+    (root / "README.md").write_text("# Short README\n\n" + readme[:i])
+    (root / "DETAILS.md").write_text("# Details\n\n" + readme[i:])
+    old, new = b.build(root)
+    short, details = new.split(b.SPLIT)
+    assert short.startswith("# Short README") and details.startswith("# Details")
+    assert "<!-- BEGIN techniques -->" in details and "<!-- BEGIN techniques -->" not in short
+    assert b.build(root)[0] == old                               # build() does not write files
