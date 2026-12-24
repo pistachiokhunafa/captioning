@@ -1,4 +1,4 @@
-# Shared settings and helpers for scripts/remote_*.sh (see PLAN_E2E.md). Source it from the project root.
+# Shared settings and helpers for scripts/remote_*.sh. Source it from the project root.
 # Node layout: $RDIR = /root/captioning (code incl. .git, outputs/<run-id>/), $RDATA = /root/data, $RVENV = /root/venv
 
 VENV="$HOME/venvs/captioning"

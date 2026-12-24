@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fetch finished runs from the E2E node to the T7, update summary.csv, commit and push, then verify
-# (PLAN_E2E.md §3). Runs that are still going are skipped.
+#. Runs that are still going are skipped.
 # Usage: scripts/remote_fetch.sh <run-id> [<run-id> ...]
 #        scripts/remote_fetch.sh --verify <run-id> ...   (only re-check runs already fetched)
 # Exit code: 0 all fetched, 1 an error, 2 some runs still running.
@@ -39,10 +39,10 @@ fetch_one() {
 
   # 3. Summary, tests, commit, push.
   local HEADLINE; HEADLINE="$("$PY" scripts/update_summary.py "$DEST" | tail -1)"
-  "$PY" scripts/build_readme_tables.py   # README results/techniques/attention tables
+  "$PY" scripts/build_readme_tables.py   # README / DETAILS generated tables
   "$PY" -m pytest -q
   git diff --cached --quiet || { echo "other changes are staged; commit them first (results are in $DEST)" >&2; return 1; }
-  git add "$DEST" results/summary.csv README.md results/figures
+  git add "$DEST" results/summary.csv README.md DETAILS.md results/figures
   git commit -q -m "run $ID: $HEADLINE"
   git push -q
 

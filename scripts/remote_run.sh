@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Queue runs on the E2E node (PLAN_E2E.md §3). Every config gets its own tmux session named after the
+# Queue runs on the E2E node. Every config gets its own tmux session named after the
 # run id, started immediately; on the node each run then
 #   1. waits for its dependency (config "init_from": "<run-id>") to finish with exit 0,
 #   2. waits for one of e2e_max_parallel GPU slots,
